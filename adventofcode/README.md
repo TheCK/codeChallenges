@@ -406,7 +406,7 @@
 [20162402tests]: src/test/java/org/ck/adventofcode/year2016/Day24Test.java
 [20162501tests]: src/test/java/org/ck/adventofcode/year2016/Day25Test.java
 
-# 2017 (24/24)
+# 2017 (26/26)
 
 |        # | Name                                                                | Solution                             | Test                              |
 |---------:|---------------------------------------------------------------------|:------------------------------------:|:---------------------------------:|
@@ -434,6 +434,8 @@
 | 20171102 | [Day 11: Hex Ed - Part 2][20171102]                                 | &#9989;[&#128190;][20171102solution] | &#9989;[&#128190;][20171102tests] |
 | 20171201 | [Day 12: Digital Plumber][20171201]                                 | &#9989;[&#128190;][20171201solution] | &#9989;[&#128190;][20171201tests] |
 | 20171202 | [Day 12: Digital Plumber - Part 2][20171202]                        | &#9989;[&#128190;][20171202solution] | &#9989;[&#128190;][20171202tests] |
+| 20171301 | [Day 13: Packet Scanners][20171301]                                 | &#9989;[&#128190;][20171301solution] | &#9989;[&#128190;][20171301tests] |
+| 20171302 | [Day 13: Packet Scanners - Part 2][20171302]                        | &#9989;[&#128190;][20171302solution] | &#9989;[&#128190;][20171302tests] |
 
 [20170101]: https://adventofcode.com/2017/day/1
 [20170102]: https://adventofcode.com/2017/day/1#part2
@@ -459,6 +461,8 @@
 [20171102]: https://adventofcode.com/2017/day/11#part2
 [20171201]: https://adventofcode.com/2017/day/12
 [20171202]: https://adventofcode.com/2017/day/12#part2
+[20171301]: https://adventofcode.com/2017/day/13
+[20171302]: https://adventofcode.com/2017/day/13#part2
 
 [20170101solution]: src/main/java/org/ck/adventofcode/year2017/Day01.java
 [20170102solution]: src/main/java/org/ck/adventofcode/year2017/Day01.java
@@ -484,6 +488,8 @@
 [20171102solution]: src/main/java/org/ck/adventofcode/year2017/Day11.java
 [20171201solution]: src/main/java/org/ck/adventofcode/year2017/Day12.java
 [20171202solution]: src/main/java/org/ck/adventofcode/year2017/Day12.java
+[20171301solution]: src/main/java/org/ck/adventofcode/year2017/Day13.java
+[20171302solution]: src/main/java/org/ck/adventofcode/year2017/Day13.java
 
 [20170101tests]: src/test/java/org/ck/adventofcode/year2017/Day01Test.java
 [20170102tests]: src/test/java/org/ck/adventofcode/year2017/Day01Test.java
@@ -509,6 +515,8 @@
 [20171102tests]: src/test/java/org/ck/adventofcode/year2017/Day11Test.java
 [20171201tests]: src/test/java/org/ck/adventofcode/year2017/Day12Test.java
 [20171202tests]: src/test/java/org/ck/adventofcode/year2017/Day12Test.java
+[20171301tests]: src/test/java/org/ck/adventofcode/year2017/Day13Test.java
+[20171302tests]: src/test/java/org/ck/adventofcode/year2017/Day13Test.java
 
 # 2019 (29/30)
 

@@ -42,11 +42,10 @@ public class Part2 {
       final Map<String, Long> counts =
           pairs.entrySet().stream()
               .map(entry -> new Count(entry.getKey(), entry.getValue()))
-              .flatMap(
-                  pairCount ->
-                      Stream.of(
-                          new Count(pairCount.string().substring(0, 1), pairCount.count()),
-                          new Count(pairCount.string().substring(1, 2), pairCount.count())))
+              .flatMap(pairCount ->
+                  Stream.of(
+                      new Count(pairCount.string().substring(0, 1), pairCount.count()),
+                      new Count(pairCount.string().substring(1, 2), pairCount.count())))
               .collect(Collectors.groupingBy(Count::string, Collectors.summingLong(Count::count)));
 
       counts.computeIfPresent(line.substring(0, 1), (key, value) -> value + 1);

@@ -12,7 +12,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <java.version>25</java.version>
         <compiler.version>3.14.1</compiler.version>
-        <spottless.version>3.0.0</spottless.version>
+        <spottless.version>3.12.0</spottless.version>
     </properties>
 
     <build>
@@ -22,8 +22,7 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>${compiler.version}</version>
                 <configuration>
-                    <source>${java.version}</source>
-                    <target>${java.version}</target>
+                    <release>${java.version}</release>
                     <compilerArgument>-proc:none</compilerArgument>
                 </configuration>
             </plugin>

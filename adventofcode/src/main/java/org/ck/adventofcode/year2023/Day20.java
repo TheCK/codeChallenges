@@ -189,14 +189,13 @@ public class Day20 extends AOCSolution {
         lastInputs.put(source, signal);
 
         return next.stream()
-            .map(
-                oneNext ->
-                    new Message(
-                        lastInputs.values().stream().allMatch(value -> value == Signal.HIGH)
-                            ? Signal.LOW
-                            : Signal.HIGH,
-                        name,
-                        oneNext))
+            .map(oneNext ->
+                new Message(
+                    lastInputs.values().stream().allMatch(value -> value == Signal.HIGH)
+                        ? Signal.LOW
+                        : Signal.HIGH,
+                    name,
+                    oneNext))
             .toList();
       }
 

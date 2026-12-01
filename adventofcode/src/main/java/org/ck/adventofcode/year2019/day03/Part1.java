@@ -25,22 +25,22 @@ public class Part1 {
 
         switch (step.charAt(0)) {
           case 'R' -> {
-            horizontalSegements.computeIfAbsent(y, (value) -> new ArrayList<>());
+            horizontalSegements.computeIfAbsent(y, value -> new ArrayList<>());
             horizontalSegements.get(y).add(new Segment(x, x + length));
             x += length;
           }
           case 'L' -> {
-            horizontalSegements.computeIfAbsent(y, (value) -> new ArrayList<>());
+            horizontalSegements.computeIfAbsent(y, value -> new ArrayList<>());
             horizontalSegements.get(y).add(new Segment(x - length, x));
             x -= length;
           }
           case 'U' -> {
-            vertivalSegements.computeIfAbsent(x, (value) -> new ArrayList<>());
+            vertivalSegements.computeIfAbsent(x, value -> new ArrayList<>());
             vertivalSegements.get(x).add(new Segment(y, y + length));
             y += length;
           }
           case 'D' -> {
-            vertivalSegements.computeIfAbsent(x, (value) -> new ArrayList<>());
+            vertivalSegements.computeIfAbsent(x, value -> new ArrayList<>());
             vertivalSegements.get(x).add(new Segment(y - length, y));
             y -= length;
           }

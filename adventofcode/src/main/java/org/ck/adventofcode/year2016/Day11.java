@@ -170,19 +170,16 @@ public class Day11 extends AOCSolution {
     return !groups.containsKey(Type.GENERATOR)
         || !groups.containsKey(Type.MICROCHIP)
         || groups.get(Type.MICROCHIP).stream()
-            .allMatch(
-                chip ->
-                    groups.get(Type.GENERATOR).contains(new Item(chip.element(), Type.GENERATOR)));
+            .allMatch(chip ->
+                groups.get(Type.GENERATOR).contains(new Item(chip.element(), Type.GENERATOR)));
   }
 
   record SimplifiedState(List<Map<Type, Long>> floors, int elevator) {
     private static SimplifiedState of(final State state) {
       return new SimplifiedState(
           state.floors().stream()
-              .map(
-                  floor ->
-                      floor.stream()
-                          .collect(Collectors.groupingBy(Item::type, Collectors.counting())))
+              .map(floor ->
+                  floor.stream().collect(Collectors.groupingBy(Item::type, Collectors.counting())))
               .toList(),
           state.elevator());
     }

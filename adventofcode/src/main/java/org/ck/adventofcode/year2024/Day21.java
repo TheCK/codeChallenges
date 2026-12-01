@@ -146,19 +146,18 @@ public class Day21 extends AOCSolution {
     }
 
     return shuffle(keyPresses).stream()
-        .filter(
-            keys -> {
-              if (currentPosition.y() == invalidKeyY
-                  && xDiff != 0
-                  && nextPosition.x() == 0
-                  && keys.startsWith("<".repeat(xDiff))) {
-                return false;
-              }
+        .filter(keys -> {
+          if (currentPosition.y() == invalidKeyY
+              && xDiff != 0
+              && nextPosition.x() == 0
+              && keys.startsWith("<".repeat(xDiff))) {
+            return false;
+          }
 
-              return !(currentPosition.x() == 0
-                  && nextPosition.y() == invalidKeyY
-                  && (keys.startsWith("^") || keys.startsWith("v")));
-            })
+          return !(currentPosition.x() == 0
+              && nextPosition.y() == invalidKeyY
+              && (keys.startsWith("^") || keys.startsWith("v")));
+        })
         .collect(Collectors.toSet());
   }
 

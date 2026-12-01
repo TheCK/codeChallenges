@@ -102,12 +102,11 @@ public class Part2 {
         long neededTotal = needed / batchSize * recipeForThis.amount;
 
         if (neededResources.contains(recipeForThis)) {
-          neededResources.forEach(
-              a -> {
-                if (a.name.equals(recipeForThis.name)) {
-                  a.amount += neededTotal;
-                }
-              });
+          neededResources.forEach(a -> {
+            if (a.name.equals(recipeForThis.name)) {
+              a.amount += neededTotal;
+            }
+          });
         } else {
           neededResources.add(new Amount(recipeForThis.name, neededTotal));
         }

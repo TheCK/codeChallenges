@@ -31,7 +31,7 @@ public class Part2 {
   private static void setSantaMovesToRoot(
       Map<String, OrbitInfo> objects, OrbitInfo orbitInfo, int moves) {
     orbitInfo.setSantaMoves(moves);
-    objects.computeIfAbsent(orbitInfo.getOrbits(), (foo) -> new OrbitInfo(null));
+    objects.computeIfAbsent(orbitInfo.getOrbits(), foo -> new OrbitInfo(null));
     if (orbitInfo.getOrbits() != null) {
       setSantaMovesToRoot(objects, objects.get(orbitInfo.getOrbits()), moves + 1);
     }

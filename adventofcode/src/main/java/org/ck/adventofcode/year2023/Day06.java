@@ -54,21 +54,20 @@ public class Day06 extends AOCSolution {
 
     print(
         races.stream()
-            .mapToLong(
-                race -> {
-                  final double sqrt = Math.sqrt((race.time() * race.time() - 4L * race.distance()));
-                  final long max = (long) Math.floor((-1 * race.time() - sqrt) / -2);
-                  final long min = (long) Math.ceil((-1 * race.time() + sqrt) / -2);
+            .mapToLong(race -> {
+              final double sqrt = Math.sqrt((race.time() * race.time() - 4L * race.distance()));
+              final long max = (long) Math.floor((-1 * race.time() - sqrt) / -2);
+              final long min = (long) Math.ceil((-1 * race.time() + sqrt) / -2);
 
-                  final long distanceAtMax = (race.time() - max) * max;
-                  final long distanceAtMin = (race.time() - min) * min;
+              final long distanceAtMax = (race.time() - max) * max;
+              final long distanceAtMin = (race.time() - min) * min;
 
-                  return max
-                      - min
-                      + 1
-                      - (distanceAtMax == race.distance() ? 1 : 0)
-                      - (distanceAtMin == race.distance() ? 1 : 0);
-                })
+              return max
+                  - min
+                  + 1
+                  - (distanceAtMax == race.distance() ? 1 : 0)
+                  - (distanceAtMin == race.distance() ? 1 : 0);
+            })
             .reduce(1, (one, two) -> one * two));
   }
 

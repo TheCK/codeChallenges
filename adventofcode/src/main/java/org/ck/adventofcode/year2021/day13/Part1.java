@@ -47,22 +47,21 @@ public class Part1 {
 
   private static Set<Point> fold(final Set<Point> points, final Command command) {
     return points.stream()
-        .map(
-            point -> {
-              if (command.xAxis()) {
-                if (point.x() < command.number()) {
-                  return point;
-                }
+        .map(point -> {
+          if (command.xAxis()) {
+            if (point.x() < command.number()) {
+              return point;
+            }
 
-                return new Point(command.number() - (point.x() - command.number()), point.y());
-              }
+            return new Point(command.number() - (point.x() - command.number()), point.y());
+          }
 
-              if (point.y() < command.number()) {
-                return point;
-              }
+          if (point.y() < command.number()) {
+            return point;
+          }
 
-              return new Point(point.x(), command.number() - (point.y() - command.number()));
-            })
+          return new Point(point.x(), command.number() - (point.y() - command.number()));
+        })
         .collect(Collectors.toSet());
   }
 

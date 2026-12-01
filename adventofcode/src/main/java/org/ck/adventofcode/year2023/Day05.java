@@ -96,12 +96,10 @@ public class Day05 extends AOCSolution {
         for (final Slice slice : currentSlices) {
           final List<Mapping> intersectingMappings =
               mappings.get(currentMapping).stream()
-                  .filter(
-                      mapping ->
-                          (mapping.fromStart() <= slice.start()
-                                  && slice.start() < mapping.fromEnd())
-                              || (mapping.fromStart() < slice.end()
-                                  && (slice.end()) < mapping.fromEnd()))
+                  .filter(mapping ->
+                      (mapping.fromStart() <= slice.start() && slice.start() < mapping.fromEnd())
+                          || (mapping.fromStart() < slice.end()
+                              && (slice.end()) < mapping.fromEnd()))
                   .sorted(Comparator.comparingLong(Mapping::fromStart))
                   .toList();
 

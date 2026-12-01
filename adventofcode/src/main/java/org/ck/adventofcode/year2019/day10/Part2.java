@@ -74,7 +74,7 @@ public class Part2 {
           int gcd = getGdc(Math.abs(xdiff), Math.abs(ydiff));
           Asteroid ratio = new Asteroid(xdiff / gcd, ydiff / gcd);
 
-          asteroids.computeIfAbsent(ratio, (value) -> new PriorityQueue<>());
+          asteroids.computeIfAbsent(ratio, value -> new PriorityQueue<>());
           asteroids.get(ratio).add(new Asteroid(xdiff, ydiff));
         }
       }

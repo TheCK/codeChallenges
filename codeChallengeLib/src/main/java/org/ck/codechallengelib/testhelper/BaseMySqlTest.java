@@ -50,11 +50,8 @@ public abstract class BaseMySqlTest extends BaseTest {
 
   private String resultToString(List<Map<String, Object>> results) {
     return results.stream()
-        .map(
-            map ->
-                map.values().stream()
-                    .map(object -> object.toString())
-                    .collect(Collectors.joining(" ")))
+        .map(map ->
+            map.values().stream().map(object -> object.toString()).collect(Collectors.joining(" ")))
         .collect(Collectors.joining(System.lineSeparator()));
   }
 

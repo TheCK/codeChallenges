@@ -36,18 +36,16 @@ public class Day03 extends AOCSolution {
           final Map<Symbol, List<NumberWithSymbol>> numbersBySymbols =
               hits.stream()
                   .filter(hit -> !hit.symbols().isEmpty())
-                  .flatMap(
-                      hit ->
-                          hit.symbols().stream()
-                              .map(symbol -> new NumberWithSymbol(hit.number(), symbol)))
+                  .flatMap(hit ->
+                      hit.symbols().stream()
+                          .map(symbol -> new NumberWithSymbol(hit.number(), symbol)))
                   .filter(numberWithSymbol -> numberWithSymbol.symbol().symbol == '*')
                   .collect(Collectors.groupingBy(NumberWithSymbol::symbol));
 
           return numbersBySymbols.values().stream()
               .filter(numberWithSymbols -> numberWithSymbols.size() == 2)
-              .mapToLong(
-                  numberWithSymbols ->
-                      numberWithSymbols.getFirst().number() * numberWithSymbols.get(1).number())
+              .mapToLong(numberWithSymbols ->
+                  numberWithSymbols.getFirst().number() * numberWithSymbols.get(1).number())
               .sum();
         });
   }

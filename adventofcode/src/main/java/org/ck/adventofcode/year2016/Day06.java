@@ -44,12 +44,11 @@ public class Day06 extends AOCSolution {
     print(
         letters.entrySet().stream()
             .sorted(Map.Entry.comparingByKey())
-            .flatMap(
-                e ->
-                    e.getValue().entrySet().stream()
-                        .sorted(letterSorter)
-                        .limit(1)
-                        .map(Map.Entry::getKey))
+            .flatMap(e ->
+                e.getValue().entrySet().stream()
+                    .sorted(letterSorter)
+                    .limit(1)
+                    .map(Map.Entry::getKey))
             .map(Object::toString)
             .collect(Collectors.joining()));
   }

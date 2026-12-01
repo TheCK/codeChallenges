@@ -114,11 +114,10 @@ public class Day14 extends AOCSolution {
   private static Stream<Coordinate> moveRobots(
       final Set<Robot> robots, final long count, final long xWidth, final long yHeight) {
     return robots.stream()
-        .map(
-            robot ->
-                new Coordinate(
-                    (robot.start().x() + count * robot.movement().x()) % xWidth,
-                    (robot.start().y() + count * robot.movement().y()) % yHeight));
+        .map(robot ->
+            new Coordinate(
+                (robot.start().x() + count * robot.movement().x()) % xWidth,
+                (robot.start().y() + count * robot.movement().y()) % yHeight));
   }
 
   private record Coordinate(long x, long y) {}

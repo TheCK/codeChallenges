@@ -64,11 +64,10 @@ public class Part2 {
             solid.clear();
             context
                 .lastRocks()
-                .forEach(
-                    oldRock -> {
-                      oldRock.moveUp(heightDiff + cycleHeight);
-                      solid.addAll(oldRock.settle());
-                    });
+                .forEach(oldRock -> {
+                  oldRock.moveUp(heightDiff + cycleHeight);
+                  solid.addAll(oldRock.settle());
+                });
             rock = getRock(i, maxHeight);
           } else {
             cache.put(state, new Context(i, maxHeight, new HashSet<>(lastRocks)));

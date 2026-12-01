@@ -78,11 +78,10 @@ public class Part2 {
     sensors.stream()
         .filter(sensor -> sensor.number == 0)
         .findFirst()
-        .ifPresent(
-            first -> {
-              alreadyCorrected.add(first);
-              uncorrected.remove(first);
-            });
+        .ifPresent(first -> {
+          alreadyCorrected.add(first);
+          uncorrected.remove(first);
+        });
 
     while (!alreadyCorrected.isEmpty()) {
       Sensor corrected = alreadyCorrected.remove();
@@ -91,13 +90,12 @@ public class Part2 {
       for (Sensor other : uncorrected) {
         corrected
             .correctPosition(other)
-            .ifPresent(
-                fixed -> {
-                  alreadyCorrected.add(fixed);
-                  sensors.remove(fixed);
-                  sensors.add(fixed);
-                  moved.add(other);
-                });
+            .ifPresent(fixed -> {
+              alreadyCorrected.add(fixed);
+              sensors.remove(fixed);
+              sensors.add(fixed);
+              moved.add(other);
+            });
       }
       uncorrected.removeAll(moved);
     }
@@ -144,12 +142,9 @@ public class Part2 {
           number,
           offset,
           beacons.stream()
-              .map(
-                  beacon ->
-                      new Position(
-                          beacon.x() + offset.x(),
-                          beacon.y() + offset.y(),
-                          beacon.z() + offset.z()))
+              .map(beacon ->
+                  new Position(
+                      beacon.x() + offset.x(), beacon.y() + offset.y(), beacon.z() + offset.z()))
               .collect(Collectors.toSet()));
     }
 

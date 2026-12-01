@@ -119,14 +119,13 @@ public class Part2 {
       final int minZ,
       final int maxZ) {
     return inverse.stream()
-        .filter(
-            node ->
-                node.x() == minX
-                    || node.x() == maxX
-                    || node.y() == minY
-                    || node.y() == maxY
-                    || node.z() == minZ
-                    || node.z() == maxZ)
+        .filter(node ->
+            node.x() == minX
+                || node.x() == maxX
+                || node.y() == minY
+                || node.y() == maxY
+                || node.z() == minZ
+                || node.z() == maxZ)
         .collect(Collectors.toSet());
   }
 

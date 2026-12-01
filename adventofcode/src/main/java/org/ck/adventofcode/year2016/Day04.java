@@ -67,11 +67,10 @@ public class Day04 extends AOCSolution {
 
       final String checksum =
           counts.entrySet().stream()
-              .sorted(
-                  (e1, e2) ->
-                      e1.getValue().equals(e2.getValue())
-                          ? e1.getKey().compareTo(e2.getKey())
-                          : e2.getValue().compareTo(e1.getValue()))
+              .sorted((e1, e2) ->
+                  e1.getValue().equals(e2.getValue())
+                      ? e1.getKey().compareTo(e2.getKey())
+                      : e2.getValue().compareTo(e1.getValue()))
               .limit(5)
               .map(c -> c.getKey().toString())
               .collect(Collectors.joining());

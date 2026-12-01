@@ -47,10 +47,9 @@ public class Part1 {
 
     System.out.println(
         occurrences.entrySet().stream()
-            .filter(
-                ingredient ->
-                    possibleAllergens.entrySet().stream()
-                        .noneMatch(entry -> entry.getValue().contains(ingredient.getKey())))
+            .filter(ingredient ->
+                possibleAllergens.entrySet().stream()
+                    .noneMatch(entry -> entry.getValue().contains(ingredient.getKey())))
             .mapToInt(Entry::getValue)
             .sum());
   }

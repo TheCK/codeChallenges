@@ -119,10 +119,9 @@ public class Day22 extends AOCSolution {
     }
 
     final Node[][] initialGrid = new Node[maxX + 1][maxY + 1];
-    nodes.forEach(
-        node ->
-            initialGrid[node.coordinates().x()][node.coordinates().y()] =
-                new Node(node.used(), node.capacity()));
+    nodes.forEach(node ->
+        initialGrid[node.coordinates().x()][node.coordinates().y()] =
+            new Node(node.used(), node.capacity()));
 
     return new GridResult(initialEmpty, initialGrid, nodes);
   }

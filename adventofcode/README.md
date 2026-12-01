@@ -1762,3 +1762,107 @@
 [20251201tests]: src/test/java/org/ck/adventofcode/year2025/Day12Test.java
 [20251202tests]: src/test/java/org/ck/adventofcode/year2025/Day12Test.java
 
+# 2026 (0/24)
+
+|        # | Name                          | Solution                             | Test                              |
+|---------:|-------------------------------|:------------------------------------:|:---------------------------------:|
+| 20260101 | [Day 1: ][20260101]           | [&#128190;][20260101solution]        | [&#128190;][20260101tests]        |
+| 20260102 | [Day 1:  - Part 2][20260102]  | [&#128190;][20260102solution]        | [&#128190;][20260102tests]        |
+| 20260201 | [Day 2: ][20260201]           | [&#128190;][20260201solution]        | [&#128190;][20260201tests]        |
+| 20260202 | [Day 2:  - Part 2][20260202]  | [&#128190;][20260202solution]        | [&#128190;][20260202tests]        |
+| 20260301 | [Day 3: ][20260301]           | [&#128190;][20260301solution]        | [&#128190;][20260301tests]        |
+| 20260302 | [Day 3:  - Part 2][20260302]  | [&#128190;][20260302solution]        | [&#128190;][20260302tests]        |
+| 20260401 | [Day 4: ][20260401]           | [&#128190;][20260401solution]        | [&#128190;][20260401tests]        |
+| 20260402 | [Day 4:  - Part 2][20260402]  | [&#128190;][20260402solution]        | [&#128190;][20260402tests]        |
+| 20260501 | [Day 5: ][20260501]           | [&#128190;][20260501solution]        | [&#128190;][20260501tests]        |
+| 20260502 | [Day 5:  - Part 2][20260502]  | [&#128190;][20260502solution]        | [&#128190;][20260502tests]        |
+| 20260601 | [Day 6: ][20260601]           | [&#128190;][20260601solution]        | [&#128190;][20260601tests]        |
+| 20260602 | [Day 6:  - Part 2][20260602]  | [&#128190;][20260602solution]        | [&#128190;][20260602tests]        |
+| 20260701 | [Day 7: ][20260701]           | [&#128190;][20260701solution]        | [&#128190;][20260701tests]        |
+| 20260702 | [Day 7:  - Part 2][20260702]  | [&#128190;][20260702solution]        | [&#128190;][20260702tests]        |
+| 20260801 | [Day 8: ][20260801]           | [&#128190;][20260801solution]        | [&#128190;][20260801tests]        |
+| 20260802 | [Day 8:  - Part 2][20260802]  | [&#128190;][20260802solution]        | [&#128190;][20260802tests]        |
+| 20260901 | [Day 9: ][20260901]           | [&#128190;][20260901solution]        | [&#128190;][20260901tests]        |
+| 20260902 | [Day 9:  - Part 2][20260902]  | [&#128190;][20260902solution]        | [&#128190;][20260902tests]        |
+| 20261001 | [Day 10: ][20261001]          | [&#128190;][20261001solution]        | [&#128190;][20261001tests]        |
+| 20261002 | [Day 10:  - Part 2][20261002] | [&#128190;][20261002solution]        | [&#128190;][20261002tests]        |
+| 20261101 | [Day 11: ][20261101]          | [&#128190;][20261101solution]        | [&#128190;][20261101tests]        |
+| 20261102 | [Day 11:  - Part 2][20261102] | [&#128190;][20261102solution]        | [&#128190;][20261102tests]        |
+| 20261201 | [Day 12: ][20261201]          | [&#128190;][20261201solution]        | [&#128190;][20261201tests]        |
+| 20261202 | [Day 12:  - Part 2][20261202] | [&#128190;][20261202solution]        | [&#128190;][20261202tests]        |
+
+[20260101]: https://adventofcode.com/2026/day/1
+[20260102]: https://adventofcode.com/2026/day/1#part2
+[20260201]: https://adventofcode.com/2026/day/2
+[20260202]: https://adventofcode.com/2026/day/2#part2
+[20260301]: https://adventofcode.com/2026/day/3
+[20260302]: https://adventofcode.com/2026/day/3#part2
+[20260401]: https://adventofcode.com/2026/day/4
+[20260402]: https://adventofcode.com/2026/day/4#part2
+[20260501]: https://adventofcode.com/2026/day/5
+[20260502]: https://adventofcode.com/2026/day/5#part2
+[20260601]: https://adventofcode.com/2026/day/6
+[20260602]: https://adventofcode.com/2026/day/6#part2
+[20260701]: https://adventofcode.com/2026/day/7
+[20260702]: https://adventofcode.com/2026/day/7#part2
+[20260801]: https://adventofcode.com/2026/day/8
+[20260802]: https://adventofcode.com/2026/day/8#part2
+[20260901]: https://adventofcode.com/2026/day/9
+[20260902]: https://adventofcode.com/2026/day/9#part2
+[20261001]: https://adventofcode.com/2026/day/10
+[20261002]: https://adventofcode.com/2026/day/10#part2
+[20261101]: https://adventofcode.com/2026/day/11
+[20261102]: https://adventofcode.com/2026/day/11#part2
+[20261201]: https://adventofcode.com/2026/day/12
+[20261202]: https://adventofcode.com/2026/day/12#part2
+
+[20260101solution]: src/main/java/org/ck/adventofcode/year2026/Day01.java
+[20260102solution]: src/main/java/org/ck/adventofcode/year2026/Day01.java
+[20260201solution]: src/main/java/org/ck/adventofcode/year2026/Day02.java
+[20260202solution]: src/main/java/org/ck/adventofcode/year2026/Day02.java
+[20260301solution]: src/main/java/org/ck/adventofcode/year2026/Day03.java
+[20260302solution]: src/main/java/org/ck/adventofcode/year2026/Day03.java
+[20260401solution]: src/main/java/org/ck/adventofcode/year2026/Day04.java
+[20260402solution]: src/main/java/org/ck/adventofcode/year2026/Day04.java
+[20260501solution]: src/main/java/org/ck/adventofcode/year2026/Day05.java
+[20260502solution]: src/main/java/org/ck/adventofcode/year2026/Day05.java
+[20260601solution]: src/main/java/org/ck/adventofcode/year2026/Day06.java
+[20260602solution]: src/main/java/org/ck/adventofcode/year2026/Day06.java
+[20260701solution]: src/main/java/org/ck/adventofcode/year2026/Day07.java
+[20260702solution]: src/main/java/org/ck/adventofcode/year2026/Day07.java
+[20260801solution]: src/main/java/org/ck/adventofcode/year2026/Day08.java
+[20260802solution]: src/main/java/org/ck/adventofcode/year2026/Day08.java
+[20260901solution]: src/main/java/org/ck/adventofcode/year2026/Day09.java
+[20260902solution]: src/main/java/org/ck/adventofcode/year2026/Day09.java
+[20261001solution]: src/main/java/org/ck/adventofcode/year2026/Day10.java
+[20261002solution]: src/main/java/org/ck/adventofcode/year2026/Day10.java
+[20261101solution]: src/main/java/org/ck/adventofcode/year2026/Day11.java
+[20261102solution]: src/main/java/org/ck/adventofcode/year2026/Day11.java
+[20261201solution]: src/main/java/org/ck/adventofcode/year2026/Day12.java
+[20261202solution]: src/main/java/org/ck/adventofcode/year2026/Day12.java
+
+[20260101tests]: src/test/java/org/ck/adventofcode/year2026/Day01Test.java
+[20260102tests]: src/test/java/org/ck/adventofcode/year2026/Day01Test.java
+[20260201tests]: src/test/java/org/ck/adventofcode/year2026/Day02Test.java
+[20260202tests]: src/test/java/org/ck/adventofcode/year2026/Day02Test.java
+[20260301tests]: src/test/java/org/ck/adventofcode/year2026/Day03Test.java
+[20260302tests]: src/test/java/org/ck/adventofcode/year2026/Day03Test.java
+[20260401tests]: src/test/java/org/ck/adventofcode/year2026/Day04Test.java
+[20260402tests]: src/test/java/org/ck/adventofcode/year2026/Day04Test.java
+[20260501tests]: src/test/java/org/ck/adventofcode/year2026/Day05Test.java
+[20260502tests]: src/test/java/org/ck/adventofcode/year2026/Day05Test.java
+[20260601tests]: src/test/java/org/ck/adventofcode/year2026/Day06Test.java
+[20260602tests]: src/test/java/org/ck/adventofcode/year2026/Day06Test.java
+[20260701tests]: src/test/java/org/ck/adventofcode/year2026/Day07Test.java
+[20260702tests]: src/test/java/org/ck/adventofcode/year2026/Day07Test.java
+[20260801tests]: src/test/java/org/ck/adventofcode/year2026/Day08Test.java
+[20260802tests]: src/test/java/org/ck/adventofcode/year2026/Day08Test.java
+[20260901tests]: src/test/java/org/ck/adventofcode/year2026/Day09Test.java
+[20260902tests]: src/test/java/org/ck/adventofcode/year2026/Day09Test.java
+[20261001tests]: src/test/java/org/ck/adventofcode/year2026/Day10Test.java
+[20261002tests]: src/test/java/org/ck/adventofcode/year2026/Day10Test.java
+[20261101tests]: src/test/java/org/ck/adventofcode/year2026/Day11Test.java
+[20261102tests]: src/test/java/org/ck/adventofcode/year2026/Day11Test.java
+[20261201tests]: src/test/java/org/ck/adventofcode/year2026/Day12Test.java
+[20261202tests]: src/test/java/org/ck/adventofcode/year2026/Day12Test.java
+

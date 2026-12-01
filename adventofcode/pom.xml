@@ -14,7 +14,7 @@
         <java.version>25</java.version>
         <compiler.version>3.14.1</compiler.version>
         <surefire.version>3.5.4</surefire.version>
-        <spottless.version>3.0.0</spottless.version>
+        <spottless.version>3.12.0</spottless.version>
     </properties>
 
     <build>

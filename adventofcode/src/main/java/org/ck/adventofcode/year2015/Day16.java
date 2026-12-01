@@ -82,21 +82,20 @@ public class Day16 extends AOCSolution {
 
     Optional<String> aunt =
         aunts.entrySet().stream()
-            .filter(
-                entry -> {
-                  boolean matches = true;
+            .filter(entry -> {
+              boolean matches = true;
 
-                  for (Map.Entry<String, Function<Integer, Boolean>> object : mfcsam.entrySet()) {
-                    if (entry.getValue().containsKey(object.getKey())
-                        && Boolean.TRUE.equals(
-                            !object.getValue().apply(entry.getValue().get(object.getKey())))) {
-                      matches = false;
-                      break;
-                    }
-                  }
+              for (Map.Entry<String, Function<Integer, Boolean>> object : mfcsam.entrySet()) {
+                if (entry.getValue().containsKey(object.getKey())
+                    && Boolean.TRUE.equals(
+                        !object.getValue().apply(entry.getValue().get(object.getKey())))) {
+                  matches = false;
+                  break;
+                }
+              }
 
-                  return matches;
-                })
+              return matches;
+            })
             .map(Map.Entry::getKey)
             .findFirst();
 

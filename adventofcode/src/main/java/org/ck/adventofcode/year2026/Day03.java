@@ -1,9 +1,6 @@
 package org.ck.adventofcode.year2026;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Scanner;
-import java.util.function.ToLongFunction;
 import org.ck.adventofcode.util.AOCSolution;
 import org.ck.codechallengelib.annotation.Solution;
 
@@ -21,36 +18,34 @@ public class Day03 extends AOCSolution {
 
   @Override
   protected void runPartOne(final Scanner in) {
-    run(in, Day03::countSimpleSquares);
+    run(in, false);
   }
 
   @Override
   protected void runPartTwo(final Scanner in) {
-    run(in, Day03::countRotatedSquares);
+    run(in, true);
   }
 
-  private void run(final Scanner in, ToLongFunction<List<char[]>> counter) {
-    final List<char[]> grid = new ArrayList<>();
+  private void run(final Scanner in, final boolean allowRotation) {
+    final char[][] grid = in.tokens().map(String::toCharArray).toArray(char[][]::new);
 
-    while (in.hasNextLine()) {
-      grid.add(in.nextLine().toCharArray());
-    }
+    final int height = grid.length;
+    final int width = grid[0].length;
 
-    print(counter.applyAsLong(grid));
-  }
-
-  private static long countSimpleSquares(final List<char[]> grid) {
     long squares = 0;
 
-    for (int y = 0; y < grid.size() - 1; ++y) {
-      for (int x = 0; x < grid.get(y).length - 1; ++x) {
-        if (grid.get(y)[x] == '#') {
-          for (int offset = 1;
-              offset < grid.get(y).length - x && offset < grid.size() - y;
-              ++offset) {
-            if (grid.get(y + offset)[x] == '#'
-                && grid.get(y)[x + offset] == '#'
-                && grid.get(y + offset)[x + offset] == '#') {
+    for (int y = 0; y < height - 1; ++y) {
+      for (int x = 0; x < width - 1; ++x) {
+        if (grid[y][x] != '#') {
+          continue;
+        }
+
+        final int maxDy = allowRotation ? x : 0;
+        for (int dy = 0; dy <= maxDy; ++dy) {
+          for (int dx = 1; x + dx < width && y + dy + dx < height; ++dx) {
+            if (grid[y + dy][x + dx] == '#'
+                && grid[y + dx][x - dy] == '#'
+                && grid[y + dy + dx][x + dx - dy] == '#') {
               ++squares;
             }
           }
@@ -58,29 +53,6 @@ public class Day03 extends AOCSolution {
       }
     }
 
-    return squares;
-  }
-
-  private static long countRotatedSquares(final List<char[]> grid) {
-    long squares = 0;
-
-    for (int y = 0; y < grid.size() - 1; ++y) {
-      for (int x = 0; x < grid.get(y).length - 1; ++x) {
-        if (grid.get(y)[x] == '#') {
-          for (int yOffset = 0; yOffset < grid.size() - y; ++yOffset) {
-            for (int xOffset = 1; xOffset < grid.get(y).length - x; ++xOffset) {
-              if (x >= yOffset && grid.size() > y + yOffset + xOffset)
-                if (grid.get(y + yOffset)[x + xOffset] == '#'
-                    && grid.get(y + xOffset)[x - yOffset] == '#'
-                    && grid.get(y + yOffset + xOffset)[x + xOffset - yOffset] == '#') {
-                  ++squares;
-                }
-            }
-          }
-        }
-      }
-    }
-
-    return squares;
+    print(squares);
   }
 }

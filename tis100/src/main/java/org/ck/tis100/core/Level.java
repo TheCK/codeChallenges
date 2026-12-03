@@ -24,6 +24,11 @@ public class Level {
       throw new IllegalArgumentException("Inputs, Outputs and Columns have to be the same length.");
     }
 
+    for (int column = 0; column < inputs.size(); ++column) {
+      final String what = "input column %d: value".formatted(column);
+      inputs.get(column).forEach(value -> Word.require(value, what));
+    }
+
     verticalPorts = new Port[definitions.length][definitions[0].length + 1];
     for (int i = 0; i < verticalPorts.length; ++i) {
       for (int j = 0; j < verticalPorts[i].length; ++j) {

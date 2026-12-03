@@ -113,7 +113,7 @@ public final class ProgramParser {
     if (LITERAL.matcher(token).matches()) {
       try {
         return new Literal(Integer.parseInt(token));
-      } catch (NumberFormatException _) {
+      } catch (IllegalArgumentException _) {
         throw new InvalidLine("literal " + token + " is out of range");
       }
     }

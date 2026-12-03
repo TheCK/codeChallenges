@@ -103,6 +103,18 @@ class ProgramParserTest {
         ProgramParser.parse(List.of(line)).instructions());
   }
 
+  @Test
+  void acceptsLiteralsAtTheEdgesOfTheRegisterRange() {
+    final Program program = ProgramParser.parse(List.of("MOV 999, ACC", "ADD -999", "SUB +999"));
+
+    assertEquals(
+        List.of(
+            new Mov(new Literal(999), Special.ACC),
+            new Add(new Literal(-999)),
+            new Sub(new Literal(999))),
+        program.instructions());
+  }
+
   static Stream<Arguments> invalidPrograms() {
     return Stream.of(
         Arguments.of(List.of("MOVE 5, RIGHT"), 1, "unknown opcode"),
@@ -118,6 +130,8 @@ class ProgramParserTest {
         Arguments.of(List.of("SUB BAK"), 1, "BAK"),
         Arguments.of(List.of("MOV FOO, ACC"), 1, "operand"),
         Arguments.of(List.of("MOV 99999999999, ACC"), 1, "out of range"),
+        Arguments.of(List.of("MOV 1000, ACC"), 1, "out of range"),
+        Arguments.of(List.of("NEG", "ADD -1000"), 2, "out of range"),
         Arguments.of(List.of("NEG", ": MOV 1, ACC"), 2, "empty label"),
         Arguments.of(List.of("NEG", "JMP NOWHERE"), 2, "unknown label"),
         Arguments.of(List.of("A:", "NEG", "a: SWP"), 3, "duplicate label"));

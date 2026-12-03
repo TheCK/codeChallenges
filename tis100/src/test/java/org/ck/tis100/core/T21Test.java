@@ -37,6 +37,24 @@ public class T21Test {
     assertEquals(number * 2, read.getAsInt());
   }
 
+  static Stream<Arguments> saturatingPrograms() {
+    return Stream.of(
+        arguments(List.of("MOV 999, ACC", "ADD 999"), 999),
+        arguments(List.of("MOV -999, ACC", "SUB 999"), -999),
+        arguments(List.of("MOV 600, ACC", "ADD ACC"), 999),
+        arguments(List.of("MOV 600, ACC", "ADD ACC", "ADD ACC"), 999),
+        arguments(List.of("MOV -600, ACC", "ADD ACC", "SUB 1", "NEG"), 999));
+  }
+
+  @ParameterizedTest(name = "{0} -> {1}")
+  @MethodSource("saturatingPrograms")
+  void accSaturatesAtTheRegisterLimits(final List<String> arithmetic, final int expected) {
+    final List<String> source = new ArrayList<>(arithmetic);
+    source.add("MOV ACC, RIGHT");
+
+    assertEquals(List.of(expected), rightOutputs(source, source.size()));
+  }
+
   public static Stream<Arguments> complexSampleProvider() {
     final List<Integer> numbers =
         IntStream.generate(() -> new SecureRandom().nextInt(100))
@@ -234,12 +252,11 @@ public class T21Test {
     final List<Direction> drained = new ArrayList<>();
     for (int cycle = 1; cycle <= 4; ++cycle) {
       node.step(cycle);
-      ports.forEach(
-          (direction, port) -> {
-            if (port.peek().isEmpty() && !drained.contains(direction)) {
-              drained.add(direction);
-            }
-          });
+      ports.forEach((direction, port) -> {
+        if (port.peek().isEmpty() && !drained.contains(direction)) {
+          drained.add(direction);
+        }
+      });
     }
 
     assertEquals(List.of(Direction.LEFT, Direction.RIGHT, Direction.UP, Direction.DOWN), drained);

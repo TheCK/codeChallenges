@@ -32,6 +32,24 @@ class LevelTest {
   }
 
   @Test
+  void inputsOutsideTheWordRangeAreRejectedNamingTheirColumn() {
+    final NodeDefinition[][] definitions = {
+      {new NodeDefinition(NodeType.T21, List.of("MOV UP, DOWN"))},
+      {new NodeDefinition(NodeType.T21, List.of("MOV UP, DOWN"))}
+    };
+
+    final List<Queue<Integer>> inputs =
+        List.of(new ArrayDeque<>(List.of(5)), new ArrayDeque<>(List.of(999, 1000)));
+    final List<List<Integer>> outputs = List.of(new ArrayList<>(), new ArrayList<>());
+
+    final IllegalArgumentException e =
+        assertThrows(IllegalArgumentException.class, () -> new Level(definitions, inputs, outputs));
+
+    assertTrue(e.getMessage().contains("1000"), e.getMessage());
+    assertTrue(e.getMessage().contains("column 1"), e.getMessage());
+  }
+
+  @Test
   void parseErrorsNameTheNodeTheyCameFrom() {
     final NodeDefinition[][] definitions = {
       {

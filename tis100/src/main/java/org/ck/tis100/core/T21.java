@@ -71,11 +71,10 @@ public class T21 extends Node {
           }
           case Jro(Operand src) -> {
             readValue(src, currentStep)
-                .ifPresent(
-                    read -> {
-                      ip = Math.clamp((long) ip + read.value(), 0, instructions.size() - 1);
-                      read.confirmRead().run();
-                    });
+                .ifPresent(read -> {
+                  ip = Math.clamp(ip + read.value(), 0, instructions.size() - 1);
+                  read.confirmRead().run();
+                });
             yield false;
           }
         };
@@ -126,7 +125,7 @@ public class T21 extends Node {
   }
 
   private void setAcc(final int value) {
-    acc = value;
+    acc = Word.saturate(value);
   }
 
   private boolean writePort(final Direction direction, final int value, final int currentStep) {

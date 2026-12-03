@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -18,26 +19,26 @@ public class T21Test {
 
   @ParameterizedTest
   @ValueSource(ints = {-42, -0, 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55})
-  public void shouldRunSimpleSampleProgram(int number) {
-    Port left = new Port();
-    Port right = new Port();
+  public void shouldRunSimpleSampleProgram(final int number) {
+    final Port left = new Port();
+    final Port right = new Port();
 
-    Map<String, Port> ports = Map.of("LEFT", left, "RIGHT", right);
+    final Map<Direction, Port> ports = Map.of(Direction.LEFT, left, Direction.RIGHT, right);
     left.write(number, 0, () -> {});
 
-    T21 node = new T21(List.of("MOV LEFT, ACC", "ADD ACC", "MOV ACC, RIGHT"), ports);
+    final T21 node = t21(ports, "MOV LEFT, ACC", "ADD ACC", "MOV ACC, RIGHT");
     node.step(1);
     node.step(2);
     node.step(3);
 
-    OptionalInt read = right.read(Integer.MAX_VALUE);
+    final OptionalInt read = right.read(Integer.MAX_VALUE);
 
     assertTrue(read.isPresent());
     assertEquals(number * 2, read.getAsInt());
   }
 
   public static Stream<Arguments> complexSampleProvider() {
-    List<Integer> numbers =
+    final List<Integer> numbers =
         IntStream.generate(() -> new SecureRandom().nextInt(100))
             .limit(500)
             .map(n -> new SecureRandom().nextBoolean() ? n : n * -1)
@@ -63,34 +64,36 @@ public class T21Test {
   @ParameterizedTest
   @MethodSource("complexSampleProvider")
   void shouldRunComplexSampleProgram(
-      List<Integer> ups, List<Integer> expectedLefts, List<Integer> expectedRights, int maxSteps) {
-    Port up = new Port();
-    Port left = new Port();
-    Port right = new Port();
+      final List<Integer> ups,
+      final List<Integer> expectedLefts,
+      final List<Integer> expectedRights,
+      final int maxSteps) {
+    final Port up = new Port();
+    final Port left = new Port();
+    final Port right = new Port();
 
-    HashMap<String, Port> ports = new HashMap<>();
-    ports.put("UP", up);
-    ports.put("LEFT", left);
-    ports.put("RIGHT", right);
+    final HashMap<Direction, Port> ports = new HashMap<>();
+    ports.put(Direction.UP, up);
+    ports.put(Direction.LEFT, left);
+    ports.put(Direction.RIGHT, right);
 
-    T21 node =
-        new T21(
-            List.of(
-                "START:",
-                "MOV UP, ACC",
-                "JGZ POSITIVE",
-                "JLZ NEGATIVE",
-                "JMP START",
-                "POSITIVE:",
-                "MOV ACC, RIGHT",
-                "JMP START",
-                "NEGATIVE:",
-                "MOV ACC, LEFT",
-                "JMP START"),
-            ports);
+    final T21 node =
+        t21(
+            ports,
+            "START:",
+            "MOV UP, ACC",
+            "JGZ POSITIVE",
+            "JLZ NEGATIVE",
+            "JMP START",
+            "POSITIVE:",
+            "MOV ACC, RIGHT",
+            "JMP START",
+            "NEGATIVE:",
+            "MOV ACC, LEFT",
+            "JMP START");
 
-    List<Integer> rights = new ArrayList<>();
-    List<Integer> lefts = new ArrayList<>();
+    final List<Integer> rights = new ArrayList<>();
+    final List<Integer> lefts = new ArrayList<>();
 
     int step = 0;
     int upCount = 0;
@@ -102,12 +105,12 @@ public class T21Test {
 
       node.step(step + 1);
 
-      OptionalInt maybeRight = right.read(Integer.MAX_VALUE);
+      final OptionalInt maybeRight = right.read(Integer.MAX_VALUE);
       if (maybeRight.isPresent()) {
         rights.add(maybeRight.getAsInt());
       }
 
-      OptionalInt maybeLeft = left.read(Integer.MAX_VALUE);
+      final OptionalInt maybeLeft = left.read(Integer.MAX_VALUE);
       if (maybeLeft.isPresent()) {
         lefts.add(maybeLeft.getAsInt());
       }
@@ -120,166 +123,153 @@ public class T21Test {
     }
   }
 
-  public static Stream<Arguments> genericSampleProvider() {
-    return Stream.of(
-        arguments(
-            "MOV from ANY works in correct order",
-            List.of("MOV ANY, ACC"),
-            List.of(1),
-            List.of(2),
-            List.of(3),
-            List.of(4),
-            List.of(),
-            List.of(2),
-            List.of(3),
-            List.of(4),
-            5),
-        arguments(
-            "MOV from ANY works in correct order",
-            List.of("MOV ANY, ACC"),
-            List.of(),
-            List.of(2),
-            List.of(3),
-            List.of(4),
-            List.of(),
-            List.of(),
-            List.of(3),
-            List.of(4),
-            5),
-        arguments(
-            "MOV from ANY works in correct order",
-            List.of("MOV ANY, ACC"),
-            List.of(),
-            List.of(),
-            List.of(3),
-            List.of(4),
-            List.of(),
-            List.of(),
-            List.of(),
-            List.of(4),
-            5),
-        arguments(
-            "MOV from ANY works in correct order",
-            List.of("MOV ANY, ACC"),
-            List.of(),
-            List.of(),
-            List.of(),
-            List.of(4),
-            List.of(),
-            List.of(),
-            List.of(),
-            List.of(),
-            5));
+  private static T21 t21(final Map<Direction, Port> ports, final String... source) {
+    return new T21(ProgramParser.parse(List.of(source)), ports);
   }
 
-  @ParameterizedTest(name = "{0}")
-  @MethodSource("genericSampleProvider")
-  public void shouldRunGenericCases(
-      String name,
-      List<String> instructions,
-      List<Integer> lefts,
-      List<Integer> rights,
-      List<Integer> ups,
-      List<Integer> downs,
-      List<Integer> expectedLefts,
-      List<Integer> expectedRights,
-      List<Integer> expectedUps,
-      List<Integer> expectedDowns,
-      int maxSteps) {
-    Port left = new Port();
-    Port right = new Port();
-    Port up = new Port();
-    Port down = new Port();
+  private static List<Integer> rightOutputs(final List<String> source, final int cycles) {
+    final Port right = new Port();
+    final T21 node = t21(Map.of(Direction.RIGHT, right), source.toArray(String[]::new));
 
-    HashMap<String, Port> ports = new HashMap();
-    ports.put("LEFT", left);
-    ports.put("RIGHT", right);
-    ports.put("UP", up);
-    ports.put("DOWN", down);
+    final List<Integer> outputs = new ArrayList<>();
+    for (int cycle = 1; cycle <= cycles; ++cycle) {
+      node.step(cycle);
+      right.read(Integer.MAX_VALUE).ifPresent(outputs::add);
+    }
+    return outputs;
+  }
 
-    T21 node = new T21(instructions, ports);
+  @ParameterizedTest(name = "{0} with ACC={1} taken={2}")
+  @CsvSource({
+    "JMP, 0, true",
+    "JEZ, 0, true",
+    "JEZ, 5, false",
+    "JNZ, 0, false",
+    "JNZ, 5, true",
+    "JGZ, 5, true",
+    "JGZ, 0, false",
+    "JGZ, -5, false",
+    "JLZ, -5, true",
+    "JLZ, 0, false",
+  })
+  void conditionalJumpsAreTakenDependingOnAcc(
+      final String jump, final int acc, final boolean taken) {
+    final List<String> source =
+        List.of("MOV " + acc + ", ACC", jump + " TARGET", "MOV 0, RIGHT", "TARGET: MOV 1, RIGHT");
 
-    List<Integer> receivedLefts = new ArrayList<>();
-    List<Integer> receivedRights = new ArrayList<>();
-    List<Integer> receivedUps = new ArrayList<>();
-    List<Integer> receivedDowns = new ArrayList<>();
+    assertEquals(List.of(taken ? 1 : 0), rightOutputs(source, 3));
+  }
 
-    int step = 0;
+  @Test
+  void savSwpAndNegMoveValuesBetweenAccAndBak() {
+    final List<String> source =
+        List.of(
+            "MOV 3, ACC",
+            "SAV",
+            "MOV 7, ACC",
+            "SWP",
+            "MOV ACC, RIGHT",
+            "SWP",
+            "NEG",
+            "MOV ACC, RIGHT");
 
-    int leftCount = 0;
-    int rightCount = 0;
-    int upCount = 0;
-    int downCount = 0;
-    while ((!receivedLefts.equals(expectedLefts)
-            || !receivedRights.equals(expectedRights)
-            || !receivedUps.equals(expectedUps)
-            || !receivedDowns.equals(expectedDowns))
-        && step < maxSteps) {
+    assertEquals(List.of(3, -7), rightOutputs(source, 8));
+  }
 
-      if (leftCount < lefts.size() && left.write(lefts.get(leftCount), step, () -> {})) {
-        ++leftCount;
-      }
+  @Test
+  void runsInstructionThatSharesALineWithALabel() {
+    assertEquals(List.of(8), rightOutputs(List.of("L: MOV 8, ACC", "MOV ACC, RIGHT"), 2));
+  }
 
-      if (rightCount < rights.size() && right.write(rights.get(rightCount), step, () -> {})) {
-        ++rightCount;
-      }
+  @Test
+  void wrapsToFirstInstructionWhenProgramEndsInALabel() {
+    assertEquals(List.of(1, 1), rightOutputs(List.of("MOV 1, RIGHT", "END:"), 2));
+  }
 
-      if (upCount < ups.size() && up.write(ups.get(upCount), step, () -> {})) {
-        ++upCount;
-      }
+  @Test
+  void jumpToALabelAtTheEndWrapsToFirstInstruction() {
+    assertEquals(
+        List.of(1, 1), rightOutputs(List.of("MOV 1, RIGHT", "JMP END", "MOV 2, RIGHT", "END:"), 3));
+  }
 
-      if (downCount < downs.size() && down.write(downs.get(downCount), step, () -> {})) {
-        ++downCount;
-      }
+  @Test
+  void nopTakesACycleAndLeavesAccUnchanged() {
+    assertEquals(List.of(3), rightOutputs(List.of("MOV 3, ACC", "NOP", "MOV ACC, RIGHT"), 3));
+  }
 
-      node.step(step);
+  @Test
+  void blankCommentAndLabelOnlyLinesDoNotUseACycle() {
+    assertEquals(List.of(1), rightOutputs(List.of("# comment", "", "X:", "MOV 1, RIGHT"), 1));
+  }
 
-      if (expectedLefts.size() > 0) {
-        OptionalInt maybeLeft = left.read(Integer.MAX_VALUE);
-        if (maybeLeft.isPresent()) {
-          receivedLefts.add(maybeLeft.getAsInt());
-        }
-      }
+  @Test
+  void jroOffsetCountsInstructionsNotLines() {
+    final List<Integer> outputs =
+        rightOutputs(List.of("JRO 2", "# not an instruction", "MOV 1, RIGHT", "MOV 2, RIGHT"), 2);
 
-      if (expectedRights.size() > 0) {
-        OptionalInt maybeRight = right.read(Integer.MAX_VALUE);
-        if (maybeRight.isPresent()) {
-          receivedRights.add(maybeRight.getAsInt());
-        }
-      }
+    assertEquals(List.of(2), outputs);
+  }
 
-      if (expectedUps.size() > 0) {
-        OptionalInt maybeUp = up.read(Integer.MAX_VALUE);
-        if (maybeUp.isPresent()) {
-          receivedUps.add(maybeUp.getAsInt());
-        }
-      }
+  @Test
+  void jroPastTheEndClampsToTheLastInstruction() {
+    assertEquals(List.of(2, 2), rightOutputs(List.of("JRO 5", "MOV 1, RIGHT", "MOV 2, RIGHT"), 4));
+  }
 
-      if (expectedDowns.size() > 0) {
-        OptionalInt maybeDown = down.read(Integer.MAX_VALUE);
-        if (maybeDown.isPresent()) {
-          receivedDowns.add(maybeDown.getAsInt());
-        }
-      }
+  @Test
+  void jroBeforeTheStartClampsToTheFirstInstruction() {
+    assertEquals(List.of(1, 1), rightOutputs(List.of("MOV 1, RIGHT", "JRO -5"), 4));
+  }
 
-      ++step;
+  @Test
+  void readsFromAnyInLeftRightUpDownOrder() {
+    final Map<Direction, Port> ports = new EnumMap<>(Direction.class);
+    for (final Direction direction :
+        List.of(Direction.DOWN, Direction.UP, Direction.RIGHT, Direction.LEFT)) {
+      Port port = new Port();
+      port.write(direction.ordinal(), 0, () -> {});
+      ports.put(direction, port);
+    }
+    final T21 node = t21(ports, "MOV ANY, NIL");
+
+    final List<Direction> drained = new ArrayList<>();
+    for (int cycle = 1; cycle <= 4; ++cycle) {
+      node.step(cycle);
+      ports.forEach(
+          (direction, port) -> {
+            if (port.peek().isEmpty() && !drained.contains(direction)) {
+              drained.add(direction);
+            }
+          });
     }
 
-    if (step >= maxSteps) {
-      fail();
+    assertEquals(List.of(Direction.LEFT, Direction.RIGHT, Direction.UP, Direction.DOWN), drained);
+  }
+
+  @Test
+  void writeToAnyDoesNotDependOnPortMapOrder() {
+    final Map<Direction, Port> ports = new LinkedHashMap<>();
+    for (final Direction direction :
+        List.of(Direction.DOWN, Direction.UP, Direction.RIGHT, Direction.LEFT)) {
+      ports.put(direction, new Port());
     }
+
+    final T21 node = t21(ports, "MOV 1, ANY");
+
+    node.step(1);
+
+    assertEquals(OptionalInt.of(1), ports.get(Direction.LEFT).peek());
   }
 
   @Test
   public void doesNotReadValueWhenWriteIsBlocked() {
-    Port up = new Port();
-    Port down = new Port();
+    final Port up = new Port();
+    final Port down = new Port();
 
-    Map<String, Port> ports = Map.of("UP", up, "DOWN", down);
+    final Map<Direction, Port> ports = Map.of(Direction.UP, up, Direction.DOWN, down);
     up.write(5, 0, () -> {});
     down.write(10, 0, () -> {});
 
-    T21 node = new T21(List.of("MOV UP, DOWN"), ports);
+    final T21 node = t21(ports, "MOV UP, DOWN");
     node.step(1);
 
     assertTrue(up.peek().isPresent());

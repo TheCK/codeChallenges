@@ -1,3 +1,9 @@
 package org.ck.tis100.core;
 
-public record RunResult(int cycles, int nodes, int loc) {}
+import java.util.List;
+
+public record RunResult(Score score, List<List<Integer>> outputs) {
+  public RunResult {
+    outputs = outputs.stream().map(List::copyOf).toList();
+  }
+}

@@ -1,94 +1,78 @@
 package org.ck.tis100.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
-import java.util.Queue;
-import org.ck.tis100.core.Level;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import org.ck.tis100.core.Goal;
 import org.ck.tis100.core.RunResult;
+import org.ck.tis100.core.Score;
 import org.ck.tis100.core.Segment;
-import org.junit.jupiter.api.Test;
+import org.ck.tis100.core.Simulator;
+import org.ck.tis100.core.Solution;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.TestFactory;
 
 public abstract class BaseTest {
 
-  public static final List<Integer> NO_VALUES = List.of();
-
   private final Segment segment;
-
+  private final Map<Set<Goal>, Score> expectedScores;
   private final List<TestSetup> testSetups;
 
-  public BaseTest(final Class<? extends Segment> testClass, final List<TestSetup> testSetups)
-      throws Exception {
-    this.segment = testClass.getDeclaredConstructor().newInstance();
-
+  /**
+   * @param expectedScores the recorded score of each distinct solution, keyed by the goals it
+   *     serves exactly as {@link Segment#solutions()} groups them; every test case must reach it
+   */
+  public BaseTest(
+      final Segment segment,
+      final Map<Set<Goal>, Score> expectedScores,
+      final List<TestSetup> testSetups) {
+    this.segment = segment;
+    this.expectedScores = expectedScores;
     this.testSetups = testSetups;
   }
 
-  @Test
-  public void runTestsForOptimalCycles() {
-    for (TestSetup testSetup : testSetups) {
-      final List<List<Integer>> currentInputs = testSetup.inputs();
-      final List<List<Integer>> currentExpectedOutputs = testSetup.expectedOutputs();
-      final RunResult currentExpectedRunResult = testSetup.expectedResultForOptimalCycles();
-
-      final List<List<Integer>> outputs =
-          List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
-
-      final Level level =
-          segment.getSolutionForOptimalCycles(
-              currentInputs.stream().map(ArrayDeque::new).map(x -> (Queue<Integer>) x).toList(),
-              outputs);
-
-      final RunResult result = level.run(currentExpectedOutputs.stream().map(List::size).toList());
-
-      assertEquals(currentExpectedRunResult, result);
-      assertEquals(currentExpectedOutputs, outputs);
-    }
+  /** The expected scores of a segment whose one solution serves every goal. */
+  protected static Map<Set<Goal>, Score> forEveryGoal(final Score score) {
+    return Map.of(EnumSet.allOf(Goal.class), score);
   }
 
-  @Test
-  public void runTestsForOptimalNodes() {
-    for (TestSetup testSetup : testSetups) {
-      final List<List<Integer>> currentInputs = testSetup.inputs();
-      final List<List<Integer>> currentExpectedOutputs = testSetup.expectedOutputs();
-      final RunResult currentExpectedRunResult = testSetup.expectedResultForOptimalNodes();
+  @TestFactory
+  Stream<DynamicTest> eachSolutionReproducesItsRecordedScore() {
+    final DynamicTest grouping =
+        dynamicTest(
+            "solutions serve the goals the scores were recorded for",
+            () -> assertEquals(expectedScores.keySet(), segment.solutions().keySet()));
 
-      final List<List<Integer>> outputs =
-          List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
-
-      final Level level =
-          segment.getSolutionForOptimalNodes(
-              currentInputs.stream().map(ArrayDeque::new).map(x -> (Queue<Integer>) x).toList(),
-              outputs);
-
-      final RunResult result = level.run(currentExpectedOutputs.stream().map(List::size).toList());
-
-      assertEquals(currentExpectedRunResult, result);
-      assertEquals(currentExpectedOutputs, outputs);
-    }
+    return Stream.concat(
+        Stream.of(grouping),
+        segment.solutions().entrySet().stream()
+            .flatMap(entry ->
+                IntStream.range(0, testSetups.size())
+                    .mapToObj(i ->
+                        dynamicTest(
+                            "%s, test %d".formatted(entry.getKey(), i + 1),
+                            () ->
+                                check(
+                                    entry.getValue(),
+                                    expectedScores.get(entry.getKey()),
+                                    testSetups.get(i))))));
   }
 
-  @Test
-  public void runTestsForOptimalLines() {
-    for (TestSetup testSetup : testSetups) {
-      final List<List<Integer>> currentInputs = testSetup.inputs();
-      final List<List<Integer>> currentExpectedOutputs = testSetup.expectedOutputs();
-      final RunResult currentExpectedRunResult = testSetup.expectedResultForOptimalLines();
+  private static void check(
+      final Solution solution, final Score expectedScore, final TestSetup testSetup) {
+    final RunResult result =
+        Simulator.run(
+            solution,
+            testSetup.inputs(),
+            testSetup.expectedOutputs().stream().map(List::size).toList());
 
-      final List<List<Integer>> outputs =
-          List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
-
-      final Level level =
-          segment.getSolutionForOptimalLinesOfCode(
-              currentInputs.stream().map(ArrayDeque::new).map(x -> (Queue<Integer>) x).toList(),
-              outputs);
-
-      final RunResult result = level.run(currentExpectedOutputs.stream().map(List::size).toList());
-
-      assertEquals(currentExpectedRunResult, result);
-      assertEquals(currentExpectedOutputs, outputs);
-    }
+    assertEquals(testSetup.expectedOutputs(), result.outputs());
+    assertEquals(expectedScore, result.score());
   }
 }

@@ -2,7 +2,7 @@ package org.ck.tis100;
 
 import java.util.List;
 import java.util.stream.IntStream;
-import org.ck.tis100.core.RunResult;
+import org.ck.tis100.core.Score;
 import org.ck.tis100.test.BaseTest;
 import org.ck.tis100.test.TestSetup;
 import org.junit.jupiter.api.Disabled;
@@ -49,24 +49,18 @@ class Segment20176Test extends BaseTest {
           .boxed()
           .toList();
 
-  private static final RunResult EXPECTED_RESULT =
-      new RunResult(201, 6 /* TODO 5 */, 12 /* TODO 10 */);
+  private static final Score EXPECTED_RESULT = new Score(201, 6 /* TODO 5 */, 12 /* TODO 10 */);
 
-  public Segment20176Test() throws Exception {
+  public Segment20176Test() {
     super(
-        Segment20176.class,
+        new Segment20176(),
+        forEveryGoal(EXPECTED_RESULT),
         List.of(
             new TestSetup(
-                List.of(NO_VALUES, TEST_1_INPUT_2, TEST_1_INPUT_3, NO_VALUES),
-                List.of(NO_VALUES, TEST_1_EXPECTED_2, TEST_1_EXPECTED_3, NO_VALUES),
-                EXPECTED_RESULT,
-                EXPECTED_RESULT,
-                EXPECTED_RESULT),
+                List.of(TEST_1_INPUT_2, TEST_1_INPUT_3),
+                List.of(TEST_1_EXPECTED_2, TEST_1_EXPECTED_3)),
             new TestSetup(
-                List.of(NO_VALUES, TEST_2_INPUT_2, TEST_2_INPUT_3, NO_VALUES),
-                List.of(NO_VALUES, TEST_2_EXPECTED_2, TEST_2_EXPECTED_3, NO_VALUES),
-                EXPECTED_RESULT,
-                EXPECTED_RESULT,
-                EXPECTED_RESULT)));
+                List.of(TEST_2_INPUT_2, TEST_2_INPUT_3),
+                List.of(TEST_2_EXPECTED_2, TEST_2_EXPECTED_3))));
   }
 }

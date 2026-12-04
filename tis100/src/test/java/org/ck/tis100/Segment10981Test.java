@@ -1,7 +1,10 @@
 package org.ck.tis100;
 
 import java.util.List;
-import org.ck.tis100.core.RunResult;
+import java.util.Map;
+import java.util.Set;
+import org.ck.tis100.core.Goal;
+import org.ck.tis100.core.Score;
 import org.ck.tis100.test.BaseTest;
 import org.ck.tis100.test.TestSetup;
 
@@ -28,32 +31,18 @@ class Segment10981Test extends BaseTest {
   private static final List<Integer> TEST_3_EXPECTED_3 =
       TEST_3_INPUT_2.stream().map(x -> 2 * x).toList();
 
-  private static final RunResult EXPECTED_RESULT_MIN_CYCLES =
-      new RunResult(84, 6, 11 /* 10 TODO fix write to any */);
-  private static final RunResult EXPECTED_RESULT_MIN_NODES = new RunResult(160, 4, 6);
-  private static final RunResult EXPECTED_RESULT_MIN_LINES = EXPECTED_RESULT_MIN_NODES;
+  private static final Score FEWEST_CYCLES = new Score(84, 6, 11 /* 10 TODO fix write to any */);
+  private static final Score FEWEST_NODES_AND_LINES = new Score(160, 4, 6);
 
-  public Segment10981Test() throws Exception {
+  public Segment10981Test() {
     super(
-        Segment10981.class,
+        new Segment10981(),
+        Map.of(
+            Set.of(Goal.CYCLES), FEWEST_CYCLES,
+            Set.of(Goal.NODES, Goal.LINES), FEWEST_NODES_AND_LINES),
         List.of(
-            new TestSetup(
-                List.of(NO_VALUES, TEST_1_INPUT_2, NO_VALUES, NO_VALUES),
-                List.of(NO_VALUES, NO_VALUES, TEST_1_EXPECTED_3, NO_VALUES),
-                EXPECTED_RESULT_MIN_CYCLES,
-                EXPECTED_RESULT_MIN_NODES,
-                EXPECTED_RESULT_MIN_LINES),
-            new TestSetup(
-                List.of(NO_VALUES, TEST_2_INPUT_2, NO_VALUES, NO_VALUES),
-                List.of(NO_VALUES, NO_VALUES, TEST_2_EXPECTED_3, NO_VALUES),
-                EXPECTED_RESULT_MIN_CYCLES,
-                EXPECTED_RESULT_MIN_NODES,
-                EXPECTED_RESULT_MIN_LINES),
-            new TestSetup(
-                List.of(NO_VALUES, TEST_3_INPUT_2, NO_VALUES, NO_VALUES),
-                List.of(NO_VALUES, NO_VALUES, TEST_3_EXPECTED_3, NO_VALUES),
-                EXPECTED_RESULT_MIN_CYCLES,
-                EXPECTED_RESULT_MIN_NODES,
-                EXPECTED_RESULT_MIN_LINES)));
+            new TestSetup(List.of(TEST_1_INPUT_2), List.of(TEST_1_EXPECTED_3)),
+            new TestSetup(List.of(TEST_2_INPUT_2), List.of(TEST_2_EXPECTED_3)),
+            new TestSetup(List.of(TEST_3_INPUT_2), List.of(TEST_3_EXPECTED_3))));
   }
 }

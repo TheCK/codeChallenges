@@ -1,7 +1,7 @@
 package org.ck.tis100;
 
 import java.util.List;
-import org.ck.tis100.core.RunResult;
+import org.ck.tis100.core.Score;
 import org.ck.tis100.test.BaseTest;
 import org.ck.tis100.test.TestSetup;
 
@@ -40,29 +40,21 @@ class Segment00150Test extends BaseTest {
   private static final List<Integer> TEST_3_EXPECTED_1 = LIST_3;
   private static final List<Integer> TEST_3_EXPECTED_4 = LIST_4;
 
-  private static final RunResult EXPECTED_RESULT = new RunResult(83, 8, 8);
+  private static final Score EXPECTED_RESULT = new Score(83, 8, 8);
 
-  public Segment00150Test() throws Exception {
+  public Segment00150Test() {
     super(
-        Segment00150.class,
+        new Segment00150(),
+        forEveryGoal(EXPECTED_RESULT),
         List.of(
             new TestSetup(
-                List.of(TEST_1_INPUT_1, NO_VALUES, NO_VALUES, TEST_1_INPUT_4),
-                List.of(TEST_1_EXPECTED_1, NO_VALUES, NO_VALUES, TEST_1_EXPECTED_4),
-                EXPECTED_RESULT,
-                EXPECTED_RESULT,
-                EXPECTED_RESULT),
+                List.of(TEST_1_INPUT_1, TEST_1_INPUT_4),
+                List.of(TEST_1_EXPECTED_1, TEST_1_EXPECTED_4)),
             new TestSetup(
-                List.of(TEST_2_INPUT_1, NO_VALUES, NO_VALUES, TEST_2_INPUT_4),
-                List.of(TEST_2_EXPECTED_1, NO_VALUES, NO_VALUES, TEST_2_EXPECTED_4),
-                EXPECTED_RESULT,
-                EXPECTED_RESULT,
-                EXPECTED_RESULT),
+                List.of(TEST_2_INPUT_1, TEST_2_INPUT_4),
+                List.of(TEST_2_EXPECTED_1, TEST_2_EXPECTED_4)),
             new TestSetup(
-                List.of(TEST_3_INPUT_1, NO_VALUES, NO_VALUES, TEST_3_INPUT_4),
-                List.of(TEST_3_EXPECTED_1, NO_VALUES, NO_VALUES, TEST_3_EXPECTED_4),
-                EXPECTED_RESULT,
-                EXPECTED_RESULT,
-                EXPECTED_RESULT)));
+                List.of(TEST_3_INPUT_1, TEST_3_INPUT_4),
+                List.of(TEST_3_EXPECTED_1, TEST_3_EXPECTED_4))));
   }
 }

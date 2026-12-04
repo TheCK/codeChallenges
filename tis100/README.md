@@ -12,12 +12,12 @@
 [20176]: https://www.zachtronics.com/tis-100/
 [20340]: https://www.zachtronics.com/tis-100/
 
-[150solution]: src/main/java/org/ck/tis100/core/Segment.java
+[150solution]: src/main/java/org/ck/tis100/Segment00150.java
 [10981solution]: src/main/java/org/ck/tis100/Segment10981.java
 [20176solution]: src/main/java/org/ck/tis100/Segment20176.java
 [20340solution]: src/main/java/org/ck/tis100/Segment20340.java
 
-[150tests]: src/test/java/org/ck/tis100/core/SegmentTest.java
+[150tests]: src/test/java/org/ck/tis100/Segment00150Test.java
 [10981tests]: src/test/java/org/ck/tis100/Segment10981Test.java
 [20176tests]: src/test/java/org/ck/tis100/Segment20176Test.java
 [20340tests]: src/test/java/org/ck/tis100/Segment20340Test.java

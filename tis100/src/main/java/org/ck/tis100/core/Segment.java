@@ -1,21 +1,44 @@
 package org.ck.tis100.core;
 
-import java.util.List;
-import java.util.Queue;
-import org.ck.codechallengelib.annotation.Solution;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 
-@Solution(
-    id = 150,
-    name = "Self-Test Diagnostic",
-    url = "https://www.zachtronics.com/tis-100/",
-    category = "")
 public abstract class Segment {
-  public abstract Level getSolutionForOptimalCycles(
-      final List<Queue<Integer>> inputs, final List<List<Integer>> outputs);
+  private final Map<Set<Goal>, Solution> solutions;
 
-  public abstract Level getSolutionForOptimalNodes(
-      final List<Queue<Integer>> inputs, final List<List<Integer>> outputs);
+  protected Segment(final Puzzle puzzle, final Map<Position, String> sources) {
+    this(puzzle, _ -> sources);
+  }
 
-  public abstract Level getSolutionForOptimalLinesOfCode(
-      final List<Queue<Integer>> inputs, final List<List<Integer>> outputs);
+  protected Segment(final Puzzle puzzle, final Function<Goal, Map<Position, String>> sources) {
+    final Map<Map<Position, String>, Set<Goal>> goalsBySources = new LinkedHashMap<>();
+
+    for (final Goal goal : Goal.values()) {
+      goalsBySources
+          .computeIfAbsent(sources.apply(goal), _ -> EnumSet.noneOf(Goal.class))
+          .add(goal);
+    }
+
+    final Map<Set<Goal>, Solution> solutions = new LinkedHashMap<>();
+    goalsBySources.forEach(
+        (source, goals) ->
+            solutions.put(Collections.unmodifiableSet(goals), new Solution(puzzle, source)));
+    this.solutions = Collections.unmodifiableMap(solutions);
+  }
+
+  public final Map<Set<Goal>, Solution> solutions() {
+    return solutions;
+  }
+
+  public final Solution solutionFor(final Goal goal) {
+    return solutions.entrySet().stream()
+        .filter(entry -> entry.getKey().contains(goal))
+        .findFirst()
+        .orElseThrow()
+        .getValue();
+  }
 }

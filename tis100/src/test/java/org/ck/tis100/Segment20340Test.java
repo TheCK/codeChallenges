@@ -1,7 +1,7 @@
 package org.ck.tis100;
 
 import java.util.List;
-import org.ck.tis100.core.RunResult;
+import org.ck.tis100.core.Score;
 import org.ck.tis100.test.BaseTest;
 import org.ck.tis100.test.TestSetup;
 import org.junit.jupiter.api.Disabled;
@@ -51,29 +51,21 @@ class Segment20340Test extends BaseTest {
   private static final List<Integer> TEST_3_EXPECTED_4 =
       TEST_3_INPUT_1.stream().map(x -> x < 0 ? 1 : 0).toList();
 
-  private static final RunResult EXPECTED_RESULT = new RunResult(278 /* TODO 274 */, 6, 20);
+  private static final Score EXPECTED_RESULT = new Score(278 /* TODO 274 */, 6, 20);
 
-  public Segment20340Test() throws Exception {
+  public Segment20340Test() {
     super(
-        Segment20340.class,
+        new Segment20340(),
+        forEveryGoal(EXPECTED_RESULT),
         List.of(
             new TestSetup(
-                List.of(TEST_1_INPUT_1, NO_VALUES, NO_VALUES, NO_VALUES),
-                List.of(NO_VALUES, TEST_1_EXPECTED_2, TEST_1_EXPECTED_3, TEST_1_EXPECTED_4),
-                EXPECTED_RESULT,
-                EXPECTED_RESULT,
-                EXPECTED_RESULT),
+                List.of(TEST_1_INPUT_1),
+                List.of(TEST_1_EXPECTED_2, TEST_1_EXPECTED_3, TEST_1_EXPECTED_4)),
             new TestSetup(
-                List.of(TEST_2_INPUT_1, NO_VALUES, NO_VALUES, NO_VALUES),
-                List.of(NO_VALUES, TEST_2_EXPECTED_2, TEST_2_EXPECTED_3, TEST_2_EXPECTED_4),
-                EXPECTED_RESULT,
-                EXPECTED_RESULT,
-                EXPECTED_RESULT),
+                List.of(TEST_2_INPUT_1),
+                List.of(TEST_2_EXPECTED_2, TEST_2_EXPECTED_3, TEST_2_EXPECTED_4)),
             new TestSetup(
-                List.of(TEST_3_INPUT_1, NO_VALUES, NO_VALUES, NO_VALUES),
-                List.of(NO_VALUES, TEST_3_EXPECTED_2, TEST_3_EXPECTED_3, TEST_3_EXPECTED_4),
-                EXPECTED_RESULT,
-                EXPECTED_RESULT,
-                EXPECTED_RESULT)));
+                List.of(TEST_3_INPUT_1),
+                List.of(TEST_3_EXPECTED_2, TEST_3_EXPECTED_3, TEST_3_EXPECTED_4))));
   }
 }

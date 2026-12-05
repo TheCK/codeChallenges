@@ -2,39 +2,42 @@ package org.ck.tis100.core;
 
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.function.Consumer;
 
 public class Port {
-  private int stepOfValue = 0;
+  private int cycleOfValue = 0;
   private Integer value;
   private Runnable readCallback;
 
-  private boolean anyMode;
-  private Consumer<String> anyReadCallback;
+  private final Runnable onTransfer;
 
-  public boolean write(final int value, final int step, final Runnable readCallback) {
+  public Port() {
+    this(() -> {});
+  }
+
+  Port(final Runnable onTransfer) {
+    this.onTransfer = onTransfer;
+  }
+
+  public boolean write(final int value, final int cycle, final Runnable readCallback) {
     if (this.value == null) {
       this.value = value;
-      this.stepOfValue = step;
+      this.cycleOfValue = cycle;
       this.readCallback = readCallback;
+      onTransfer.run();
       return true;
     }
 
     return false;
   }
 
-  public OptionalInt read(int step) {
-    if (step > stepOfValue && value != null) {
-      int temp = value;
-      readCallback.run();
-
-      value = null;
-      readCallback = null;
-
-      return OptionalInt.of(temp);
+  public OptionalInt read(final int cycle) {
+    final Optional<Readable> readable = getReadable(cycle);
+    if (readable.isEmpty()) {
+      return OptionalInt.empty();
     }
 
-    return OptionalInt.empty();
+    readable.get().confirmRead().run();
+    return OptionalInt.of(readable.get().value());
   }
 
   public OptionalInt peek() {
@@ -45,8 +48,8 @@ public class Port {
     return OptionalInt.empty();
   }
 
-  public Optional<Readable> getReadable(int step) {
-    if (step > stepOfValue && value != null) {
+  public Optional<Readable> getReadable(int cycle) {
+    if (cycle > cycleOfValue && value != null) {
       return Optional.of(
           new Readable(
               value,
@@ -55,6 +58,7 @@ public class Port {
 
                 value = null;
                 readCallback = null;
+                onTransfer.run();
               }));
     }
 

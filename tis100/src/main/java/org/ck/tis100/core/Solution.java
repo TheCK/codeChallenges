@@ -14,21 +14,20 @@ public final class Solution {
     this.puzzle = puzzle;
     final Map<Position, Program> parsed = new HashMap<>();
 
-    sources.forEach(
-        (position, source) -> {
-          if (!puzzle.contains(position)) {
-            throw new IllegalArgumentException(
-                "%s is outside the grid of %d rows and %d columns"
-                    .formatted(describe(position), puzzle.rows(), puzzle.columns()));
-          }
+    sources.forEach((position, source) -> {
+      if (!puzzle.contains(position)) {
+        throw new IllegalArgumentException(
+            "%s is outside the grid of %d rows and %d columns"
+                .formatted(describe(position), puzzle.rows(), puzzle.columns()));
+      }
 
-          if (!puzzle.cell(position).runsPrograms()) {
-            throw new IllegalArgumentException(
-                "%s: a %s cell cannot hold a program"
-                    .formatted(describe(position), puzzle.cell(position)));
-          }
-          parsed.put(position, parse(position, source));
-        });
+      if (!puzzle.cell(position).runsPrograms()) {
+        throw new IllegalArgumentException(
+            "%s: a %s cell cannot hold a program"
+                .formatted(describe(position), puzzle.cell(position)));
+      }
+      parsed.put(position, parse(position, source));
+    });
 
     this.programs = Map.copyOf(parsed);
   }

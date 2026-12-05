@@ -278,6 +278,75 @@ public class T21Test {
   }
 
   @Test
+  void aNodeThatOnlyJumpsIsRunningEveryCycle() {
+    final T21 node = t21(Map.of(), "L: JMP L");
+
+    for (int cycle = 0; cycle < 5; ++cycle) {
+      assertEquals(NodeState.RUN, node.step(cycle), "cycle " + cycle);
+    }
+  }
+
+  @Test
+  void readingAnEmptyPortIsInReadStateUntilAValueArrives() {
+    final Port left = new Port();
+    final T21 node = t21(Map.of(Direction.LEFT, left), "MOV LEFT, ACC", "JRO LEFT");
+
+    assertEquals(NodeState.READ, node.step(0));
+    left.write(1, 0, () -> {});
+    assertEquals(NodeState.RUN, node.step(1));
+    assertEquals(NodeState.READ, node.step(2));
+  }
+
+  @Test
+  void aNodeWithoutInstructionsIsIdle() {
+    final T21 node = t21(Map.of(), "# only a comment");
+
+    assertEquals(NodeState.IDLE, node.step(0));
+  }
+
+  @Test
+  void eachStepRunsOneInstructionStartingAtTheFirstCycle() {
+    final Port right = new Port();
+    final T21 node = t21(Map.of(Direction.RIGHT, right), "MOV 4, ACC", "MOV ACC, RIGHT");
+
+    assertEquals(NodeState.RUN, node.step(0));
+    assertEquals(NodeState.WRITE, node.step(1));
+    assertEquals(OptionalInt.of(4), right.peek());
+  }
+
+  @Test
+  void aMoveIntoARegisterRunsButAMoveIntoAPortWaitsInWriteState() {
+    final Port right = new Port();
+    final T21 node =
+        t21(Map.of(Direction.RIGHT, right), "MOV 1, ACC", "MOV 2, NIL", "MOV 3, RIGHT");
+
+    assertEquals(NodeState.RUN, node.step(0));
+    assertEquals(NodeState.RUN, node.step(1));
+    assertEquals(NodeState.WRITE, node.step(2));
+  }
+
+  @Test
+  void aMoveIntoAnyWaitsInWriteStateOnceItPlacesTheValue() {
+    final Port down = new Port();
+    final T21 node = t21(Map.of(Direction.DOWN, down), "MOV 1, ANY", "NOP");
+
+    assertEquals(NodeState.WRITE, node.step(0));
+    assertEquals(OptionalInt.of(1), down.peek());
+    assertEquals(NodeState.WRITE, node.step(1));
+  }
+
+  @Test
+  void aWriteIsInWriteStateFromPlacingTheValueUntilItIsPickedUp() {
+    final Port right = new Port();
+    final T21 node = t21(Map.of(Direction.RIGHT, right), "MOV 1, RIGHT", "NOP");
+
+    assertEquals(NodeState.WRITE, node.step(1));
+    assertEquals(NodeState.WRITE, node.step(2));
+    right.read(Integer.MAX_VALUE);
+    assertEquals(NodeState.RUN, node.step(3));
+  }
+
+  @Test
   public void doesNotReadValueWhenWriteIsBlocked() {
     final Port up = new Port();
     final Port down = new Port();

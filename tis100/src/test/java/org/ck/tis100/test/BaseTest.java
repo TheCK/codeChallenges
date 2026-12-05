@@ -1,6 +1,7 @@
 package org.ck.tis100.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 import java.util.EnumSet;
@@ -72,7 +73,10 @@ public abstract class BaseTest {
             testSetup.inputs(),
             testSetup.expectedOutputs().stream().map(List::size).toList());
 
-    assertEquals(testSetup.expectedOutputs(), result.outputs());
-    assertEquals(expectedScore, result.score());
+    final RunResult.Completed completed =
+        assertInstanceOf(
+            RunResult.Completed.class, result, () -> "run did not complete: " + result);
+    assertEquals(testSetup.expectedOutputs(), completed.outputs());
+    assertEquals(expectedScore, completed.score());
   }
 }

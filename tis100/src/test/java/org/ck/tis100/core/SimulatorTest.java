@@ -4,9 +4,12 @@ import static org.ck.tis100.core.Puzzle.Cell.DAMAGED;
 import static org.ck.tis100.core.Puzzle.Cell.T21;
 import static org.ck.tis100.core.Puzzle.Cell.T30;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -22,7 +25,9 @@ class SimulatorTest {
         new Solution(
             puzzle, Map.of(new Position(0, 0), "MOV UP, DOWN", new Position(1, 0), "MOV UP, DOWN"));
 
-    final RunResult result = Simulator.run(solution, List.of(VALUES), List.of(3));
+    final RunResult.Completed result =
+        assertInstanceOf(
+            RunResult.Completed.class, Simulator.run(solution, List.of(VALUES), List.of(3)));
 
     assertEquals(List.of(VALUES), result.outputs());
     assertEquals(2, result.score().nodes());
@@ -113,10 +118,63 @@ class SimulatorTest {
                 new Position(0, 1), "# only a comment\nIDLE:",
                 new Position(1, 0), "MOV UP, DOWN"));
 
-    final Score score = Simulator.run(solution, List.of(VALUES), List.of(3)).score();
+    final Score score =
+        assertInstanceOf(
+                RunResult.Completed.class, Simulator.run(solution, List.of(VALUES), List.of(3)))
+            .score();
 
     assertEquals(2, score.nodes());
     assertEquals(2, score.loc());
+  }
+
+  @Test
+  void twoNodesReadingFromEachOtherEndInDeadlock() {
+    final Puzzle puzzle = new Puzzle(List.of(List.of(T21, T21)), List.of(), List.of(0));
+    final Solution solution =
+        new Solution(
+            puzzle,
+            Map.of(new Position(0, 0), "MOV RIGHT, DOWN", new Position(0, 1), "MOV LEFT, ACC"));
+
+    final RunResult result = Simulator.run(solution, List.of(), List.of(1));
+
+    assertEquals(
+        RunResult.Failed.Reason.DEADLOCK,
+        assertInstanceOf(RunResult.Failed.class, result).reason());
+  }
+
+  @Test
+  void aSolutionThatNeverProducesItsOutputsTimesOutAtTheCycleLimit() {
+    final Puzzle puzzle = new Puzzle(List.of(List.of(T21)), List.of(), List.of(0));
+    final Solution solution = new Solution(puzzle, Map.of(new Position(0, 0), "ADD 1"));
+
+    final RunResult result =
+        assertTimeoutPreemptively(
+            Duration.ofSeconds(5), () -> Simulator.run(solution, List.of(), List.of(1), 500));
+
+    assertEquals(
+        new RunResult.Failed(RunResult.Failed.Reason.TIMEOUT, 500, List.of(List.of())), result);
+  }
+
+  @Test
+  void valuesMovingOnlyThroughInputsAndOutputsCountAsProgress() {
+    final Puzzle puzzle = new Puzzle(List.of(List.of(T21)), List.of(0), List.of(0));
+    final Solution solution = new Solution(puzzle, Map.of(new Position(0, 0), "MOV UP, DOWN"));
+
+    final RunResult result = Simulator.run(solution, List.of(VALUES), List.of(3));
+
+    assertInstanceOf(RunResult.Completed.class, result);
+    assertEquals(List.of(VALUES), result.outputs());
+  }
+
+  @Test
+  void aNodeThatOnlyJumpsIsRunningNotDeadlocked() {
+    final Puzzle puzzle = new Puzzle(List.of(List.of(T21)), List.of(), List.of(0));
+    final Solution solution = new Solution(puzzle, Map.of(new Position(0, 0), "L: JMP L"));
+
+    final RunResult result = Simulator.run(solution, List.of(), List.of(1), 500);
+
+    assertEquals(
+        new RunResult.Failed(RunResult.Failed.Reason.TIMEOUT, 500, List.of(List.of())), result);
   }
 
   @Test

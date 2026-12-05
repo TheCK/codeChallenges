@@ -24,9 +24,8 @@ public abstract class Segment {
     }
 
     final Map<Set<Goal>, Solution> solutions = new LinkedHashMap<>();
-    goalsBySources.forEach(
-        (source, goals) ->
-            solutions.put(Collections.unmodifiableSet(goals), new Solution(puzzle, source)));
+    goalsBySources.forEach((source, goals) ->
+        solutions.put(Collections.unmodifiableSet(goals), new Solution(puzzle, source)));
     this.solutions = Collections.unmodifiableMap(solutions);
   }
 

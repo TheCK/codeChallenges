@@ -5,9 +5,7 @@ import java.util.stream.IntStream;
 import org.ck.tis100.core.Score;
 import org.ck.tis100.test.BaseTest;
 import org.ck.tis100.test.TestSetup;
-import org.junit.jupiter.api.Disabled;
 
-@Disabled("cycle count is still broken")
 class Segment20176Test extends BaseTest {
 
   private static final List<Integer> LIST_1 =

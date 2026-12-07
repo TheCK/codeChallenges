@@ -1,49 +1,71 @@
 package org.ck.tis100.core;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 
-public class PortTest {
+class PortTest {
 
   @Test
-  public void shouldWriteOnEmptyValue() {
-    Port port = new Port();
+  void anOfferedValueIsOnlyReadableAfterTheCommit() {
+    final Port port = new Port();
 
-    assertTrue(port.write(42, 1337, () -> {}));
+    port.offer(42);
+    assertEquals(OptionalInt.empty(), port.take());
+
+    port.commit();
+
+    assertEquals(OptionalInt.of(42), port.take());
   }
 
   @Test
-  public void shouldNotWriteOnSetValue() {
-    Port port = new Port();
+  void aBusyPortRefusesAnotherValue() {
+    final Port port = new Port();
+    port.offer(42);
 
-    assertTrue(port.write(42, 1337, () -> {}));
-    assertFalse(port.write(32, 666, () -> {}));
+    assertThrows(IllegalStateException.class, () -> port.offer(7));
   }
 
   @Test
-  public void shouldNotReadOnEmptyValue() {
-    Port port = new Port();
+  void aValueIsTakenOnce() {
+    final Port port = new Port();
+    port.offer(42);
+    port.commit();
 
-    assertTrue(port.read(1337).isEmpty());
+    assertEquals(OptionalInt.of(42), port.take());
+    assertEquals(OptionalInt.empty(), port.take());
   }
 
   @Test
-  public void shouldReadOnSetValue() {
-    Port port = new Port();
+  void aPortStaysBusyUntilTheCommitAfterItsValueIsTaken() {
+    final Port port = new Port();
+    assertFalse(port.busy(), "empty");
+    port.offer(42);
+    assertTrue(port.busy(), "offered");
+    port.commit();
+    assertTrue(port.busy(), "readable");
+    port.take();
 
-    port.write(42, 32, () -> {});
-    OptionalInt read = port.read(1337);
-    assertTrue(read.isPresent());
-    assertEquals(42, read.getAsInt());
+    assertTrue(port.busy(), "taken in this cycle: the writer is only released next cycle");
+
+    port.commit();
+
+    assertFalse(port.busy());
   }
 
   @Test
-  public void shouldNotReadOnNewerValue() {
-    Port port = new Port();
+  void theCommitReportsWhetherAValueMoved() {
+    final Port port = new Port();
 
-    port.write(42, 1337, () -> {});
-    assertTrue(port.read(1337).isEmpty());
+    assertFalse(port.commit(), "nothing offered");
+    port.offer(42);
+    assertTrue(port.commit(), "offered value became readable");
+    assertFalse(port.commit(), "value waits to be read");
+    port.take();
+    assertTrue(port.commit(), "taken value left the port");
   }
 }

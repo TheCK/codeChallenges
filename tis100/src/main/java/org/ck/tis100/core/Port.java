@@ -1,67 +1,51 @@
 package org.ck.tis100.core;
 
-import java.util.Optional;
 import java.util.OptionalInt;
 
-public class Port {
-  private int cycleOfValue = 0;
-  private Integer value;
-  private Runnable readCallback;
-
-  private final Runnable onTransfer;
-
-  public Port() {
-    this(() -> {});
+final class Port {
+  private enum State {
+    EMPTY,
+    OFFERED,
+    READABLE,
+    TAKEN
   }
 
-  Port(final Runnable onTransfer) {
-    this.onTransfer = onTransfer;
-  }
+  private State state = State.EMPTY;
+  private int value;
 
-  public boolean write(final int value, final int cycle, final Runnable readCallback) {
-    if (this.value == null) {
-      this.value = value;
-      this.cycleOfValue = cycle;
-      this.readCallback = readCallback;
-      onTransfer.run();
-      return true;
+  void offer(final int value) {
+    if (state != State.EMPTY) {
+      throw new IllegalStateException("port is busy");
     }
 
-    return false;
+    this.value = value;
+    state = State.OFFERED;
   }
 
-  public OptionalInt read(final int cycle) {
-    final Optional<Readable> readable = getReadable(cycle);
-    if (readable.isEmpty()) {
+  OptionalInt take() {
+    if (state != State.READABLE) {
       return OptionalInt.empty();
     }
 
-    readable.get().confirmRead().run();
-    return OptionalInt.of(readable.get().value());
+    state = State.TAKEN;
+    return OptionalInt.of(value);
   }
 
-  public OptionalInt peek() {
-    if (value != null) {
-      return OptionalInt.of(value);
-    }
-
-    return OptionalInt.empty();
+  boolean busy() {
+    return state != State.EMPTY;
   }
 
-  public Optional<Readable> getReadable(int cycle) {
-    if (cycle > cycleOfValue && value != null) {
-      return Optional.of(
-          new Readable(
-              value,
-              () -> {
-                readCallback.run();
-
-                value = null;
-                readCallback = null;
-                onTransfer.run();
-              }));
-    }
-
-    return Optional.empty();
+  boolean commit() {
+    return switch (state) {
+      case OFFERED -> {
+        state = State.READABLE;
+        yield true;
+      }
+      case TAKEN -> {
+        state = State.EMPTY;
+        yield true;
+      }
+      case EMPTY, READABLE -> false;
+    };
   }
 }

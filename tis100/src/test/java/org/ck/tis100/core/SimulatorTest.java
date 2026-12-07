@@ -143,6 +143,31 @@ class SimulatorTest {
   }
 
   @Test
+  void twoNodesWritingToEachOtherEndInDeadlock() {
+    final Puzzle puzzle = new Puzzle(List.of(List.of(T21, T21)), List.of(), List.of(0));
+    final Solution solution =
+        new Solution(
+            puzzle, Map.of(new Position(0, 0), "MOV 1, RIGHT", new Position(0, 1), "MOV 2, LEFT"));
+
+    final RunResult result = Simulator.run(solution, List.of(), List.of(1));
+
+    assertEquals(
+        RunResult.Failed.Reason.DEADLOCK,
+        assertInstanceOf(RunResult.Failed.class, result).reason());
+  }
+
+  @Test
+  void aWriteTowardsTheGridEdgeEndsInDeadlock() {
+    final Puzzle puzzle = new Puzzle(List.of(List.of(T21)), List.of(), List.of(0));
+    final Solution solution = new Solution(puzzle, Map.of(new Position(0, 0), "MOV 1, LEFT"));
+
+    final RunResult result = Simulator.run(solution, List.of(), List.of(1));
+
+    assertEquals(
+        new RunResult.Failed(RunResult.Failed.Reason.DEADLOCK, 1, List.of(List.of())), result);
+  }
+
+  @Test
   void aSolutionThatNeverProducesItsOutputsTimesOutAtTheCycleLimit() {
     final Puzzle puzzle = new Puzzle(List.of(List.of(T21)), List.of(), List.of(0));
     final Solution solution = new Solution(puzzle, Map.of(new Position(0, 0), "ADD 1"));
@@ -175,6 +200,16 @@ class SimulatorTest {
 
     assertEquals(
         new RunResult.Failed(RunResult.Failed.Reason.TIMEOUT, 500, List.of(List.of())), result);
+  }
+
+  @Test
+  void inputsAndOutputsMoveValuesWithTheSameTimingAsNeighbours() {
+    final Puzzle puzzle = new Puzzle(List.of(List.of(T21)), List.of(0), List.of(0));
+    final Solution solution = new Solution(puzzle, Map.of(new Position(0, 0), "MOV UP, DOWN"));
+
+    final RunResult result = Simulator.run(solution, List.of(VALUES), List.of(3));
+
+    assertEquals(7, assertInstanceOf(RunResult.Completed.class, result).score().cycles());
   }
 
   @Test

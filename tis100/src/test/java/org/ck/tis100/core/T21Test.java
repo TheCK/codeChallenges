@@ -1,10 +1,11 @@
 package org.ck.tis100.core;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.security.SecureRandom;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -15,26 +16,18 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-public class T21Test {
+class T21Test {
 
   @ParameterizedTest
   @ValueSource(ints = {-42, -0, 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55})
-  public void shouldRunSimpleSampleProgram(final int number) {
-    final Port left = new Port();
-    final Port right = new Port();
+  void shouldRunSimpleSampleProgram(final int number) {
+    final T21Bench.Running bench =
+        new T21Bench()
+            .input(Direction.LEFT, number)
+            .output(Direction.RIGHT)
+            .program("MOV LEFT, ACC", "ADD ACC", "MOV ACC, RIGHT");
 
-    final Map<Direction, Port> ports = Map.of(Direction.LEFT, left, Direction.RIGHT, right);
-    left.write(number, 0, () -> {});
-
-    final T21 node = t21(ports, "MOV LEFT, ACC", "ADD ACC", "MOV ACC, RIGHT");
-    node.step(1);
-    node.step(2);
-    node.step(3);
-
-    final OptionalInt read = right.read(Integer.MAX_VALUE);
-
-    assertTrue(read.isPresent());
-    assertEquals(number * 2, read.getAsInt());
+    assertEquals(List.of(number * 2), bench.runUntilOutputs(Direction.RIGHT, 1));
   }
 
   static Stream<Arguments> saturatingPrograms() {
@@ -52,10 +45,10 @@ public class T21Test {
     final List<String> source = new ArrayList<>(arithmetic);
     source.add("MOV ACC, RIGHT");
 
-    assertEquals(List.of(expected), rightOutputs(source, source.size()));
+    assertEquals(List.of(expected), rightOutputs(source, 1));
   }
 
-  public static Stream<Arguments> complexSampleProvider() {
+  static Stream<Arguments> complexSampleProvider() {
     final List<Integer> numbers =
         IntStream.generate(() -> new SecureRandom().nextInt(100))
             .limit(500)
@@ -64,19 +57,13 @@ public class T21Test {
             .collect(Collectors.toList());
 
     return Stream.of(
-        arguments(
-            Arrays.asList(-1, 0, 1),
-            Collections.singletonList(-1),
-            Collections.singletonList(1),
-            50),
-        arguments(Arrays.asList(0, 1, 2, 3), Collections.emptyList(), Arrays.asList(1, 2, 3), 50),
-        arguments(
-            Arrays.asList(-0, -1, -2, -3), Arrays.asList(-1, -2, -3), Collections.emptyList(), 50),
+        arguments(List.of(-1, 0, 1), List.of(-1), List.of(1)),
+        arguments(List.of(0, 1, 2, 3), List.of(), List.of(1, 2, 3)),
+        arguments(List.of(-0, -1, -2, -3), List.of(-1, -2, -3), List.of()),
         arguments(
             numbers,
             numbers.stream().filter(n -> n < 0).collect(Collectors.toList()),
-            numbers.stream().filter(n -> n > 0).collect(Collectors.toList()),
-            numbers.size() * 5));
+            numbers.stream().filter(n -> n > 0).collect(Collectors.toList())));
   }
 
   @ParameterizedTest
@@ -84,77 +71,31 @@ public class T21Test {
   void shouldRunComplexSampleProgram(
       final List<Integer> ups,
       final List<Integer> expectedLefts,
-      final List<Integer> expectedRights,
-      final int maxSteps) {
-    final Port up = new Port();
-    final Port left = new Port();
-    final Port right = new Port();
+      final List<Integer> expectedRights) {
+    final T21Bench.Running bench =
+        new T21Bench()
+            .input(Direction.UP, ups.toArray(Integer[]::new))
+            .output(Direction.LEFT)
+            .output(Direction.RIGHT)
+            .program(
+                "START:",
+                "MOV UP, ACC",
+                "JGZ POSITIVE",
+                "JLZ NEGATIVE",
+                "JMP START",
+                "POSITIVE:",
+                "MOV ACC, RIGHT",
+                "JMP START",
+                "NEGATIVE:",
+                "MOV ACC, LEFT",
+                "JMP START");
 
-    final HashMap<Direction, Port> ports = new HashMap<>();
-    ports.put(Direction.UP, up);
-    ports.put(Direction.LEFT, left);
-    ports.put(Direction.RIGHT, right);
+    bench.runUntil(() ->
+        bench.outputs(Direction.RIGHT).size() == expectedRights.size()
+            && bench.outputs(Direction.LEFT).size() == expectedLefts.size());
 
-    final T21 node =
-        t21(
-            ports,
-            "START:",
-            "MOV UP, ACC",
-            "JGZ POSITIVE",
-            "JLZ NEGATIVE",
-            "JMP START",
-            "POSITIVE:",
-            "MOV ACC, RIGHT",
-            "JMP START",
-            "NEGATIVE:",
-            "MOV ACC, LEFT",
-            "JMP START");
-
-    final List<Integer> rights = new ArrayList<>();
-    final List<Integer> lefts = new ArrayList<>();
-
-    int step = 0;
-    int upCount = 0;
-    while ((!rights.equals(expectedRights) || !lefts.equals(expectedLefts)) && step < maxSteps) {
-
-      if (upCount < ups.size() && up.write(ups.get(upCount), step, () -> {})) {
-        ++upCount;
-      }
-
-      node.step(step + 1);
-
-      final OptionalInt maybeRight = right.read(Integer.MAX_VALUE);
-      if (maybeRight.isPresent()) {
-        rights.add(maybeRight.getAsInt());
-      }
-
-      final OptionalInt maybeLeft = left.read(Integer.MAX_VALUE);
-      if (maybeLeft.isPresent()) {
-        lefts.add(maybeLeft.getAsInt());
-      }
-
-      ++step;
-    }
-
-    if (step >= maxSteps) {
-      fail();
-    }
-  }
-
-  private static T21 t21(final Map<Direction, Port> ports, final String... source) {
-    return new T21(ProgramParser.parse(List.of(source)), ports);
-  }
-
-  private static List<Integer> rightOutputs(final List<String> source, final int cycles) {
-    final Port right = new Port();
-    final T21 node = t21(Map.of(Direction.RIGHT, right), source.toArray(String[]::new));
-
-    final List<Integer> outputs = new ArrayList<>();
-    for (int cycle = 1; cycle <= cycles; ++cycle) {
-      node.step(cycle);
-      right.read(Integer.MAX_VALUE).ifPresent(outputs::add);
-    }
-    return outputs;
+    assertEquals(expectedRights, bench.outputs(Direction.RIGHT));
+    assertEquals(expectedLefts, bench.outputs(Direction.LEFT));
   }
 
   @ParameterizedTest(name = "{0} with ACC={1} taken={2}")
@@ -175,7 +116,7 @@ public class T21Test {
     final List<String> source =
         List.of("MOV " + acc + ", ACC", jump + " TARGET", "MOV 0, RIGHT", "TARGET: MOV 1, RIGHT");
 
-    assertEquals(List.of(taken ? 1 : 0), rightOutputs(source, 3));
+    assertEquals(List.of(taken ? 1 : 0), rightOutputs(source, 1));
   }
 
   @Test
@@ -191,12 +132,12 @@ public class T21Test {
             "NEG",
             "MOV ACC, RIGHT");
 
-    assertEquals(List.of(3, -7), rightOutputs(source, 8));
+    assertEquals(List.of(3, -7), rightOutputs(source, 2));
   }
 
   @Test
   void runsInstructionThatSharesALineWithALabel() {
-    assertEquals(List.of(8), rightOutputs(List.of("L: MOV 8, ACC", "MOV ACC, RIGHT"), 2));
+    assertEquals(List.of(8), rightOutputs(List.of("L: MOV 8, ACC", "MOV ACC, RIGHT"), 1));
   }
 
   @Test
@@ -207,167 +148,191 @@ public class T21Test {
   @Test
   void jumpToALabelAtTheEndWrapsToFirstInstruction() {
     assertEquals(
-        List.of(1, 1), rightOutputs(List.of("MOV 1, RIGHT", "JMP END", "MOV 2, RIGHT", "END:"), 3));
+        List.of(1, 1), rightOutputs(List.of("MOV 1, RIGHT", "JMP END", "MOV 2, RIGHT", "END:"), 2));
   }
 
   @Test
-  void nopTakesACycleAndLeavesAccUnchanged() {
-    assertEquals(List.of(3), rightOutputs(List.of("MOV 3, ACC", "NOP", "MOV ACC, RIGHT"), 3));
-  }
-
-  @Test
-  void blankCommentAndLabelOnlyLinesDoNotUseACycle() {
-    assertEquals(List.of(1), rightOutputs(List.of("# comment", "", "X:", "MOV 1, RIGHT"), 1));
+  void nopLeavesAccUnchanged() {
+    assertEquals(List.of(3), rightOutputs(List.of("MOV 3, ACC", "NOP", "MOV ACC, RIGHT"), 1));
   }
 
   @Test
   void jroOffsetCountsInstructionsNotLines() {
     final List<Integer> outputs =
-        rightOutputs(List.of("JRO 2", "# not an instruction", "MOV 1, RIGHT", "MOV 2, RIGHT"), 2);
+        rightOutputs(List.of("JRO 2", "# not an instruction", "MOV 1, RIGHT", "MOV 2, RIGHT"), 1);
 
     assertEquals(List.of(2), outputs);
   }
 
   @Test
   void jroPastTheEndClampsToTheLastInstruction() {
-    assertEquals(List.of(2, 2), rightOutputs(List.of("JRO 5", "MOV 1, RIGHT", "MOV 2, RIGHT"), 4));
+    assertEquals(List.of(2, 2), rightOutputs(List.of("JRO 5", "MOV 1, RIGHT", "MOV 2, RIGHT"), 2));
   }
 
   @Test
   void jroBeforeTheStartClampsToTheFirstInstruction() {
-    assertEquals(List.of(1, 1), rightOutputs(List.of("MOV 1, RIGHT", "JRO -5"), 4));
+    assertEquals(List.of(1, 1), rightOutputs(List.of("MOV 1, RIGHT", "JRO -5"), 2));
+  }
+
+  @Test
+  void aWriteToAWaitingReaderArrivesInTheNextCycle() {
+    assertEquals(2, cyclesUntilFirstOutput("MOV 1, RIGHT"));
+  }
+
+  @Test
+  void nopTakesOneCycle() {
+    assertEquals(3, cyclesUntilFirstOutput("NOP", "MOV 1, RIGHT"));
+  }
+
+  @Test
+  void blankCommentAndLabelOnlyLinesDoNotUseACycle() {
+    assertEquals(2, cyclesUntilFirstOutput("# comment", "", "X:", "MOV 1, RIGHT"));
+  }
+
+  @Test
+  void aJumpTakesOneCycle() {
+    assertEquals(3, cyclesUntilFirstOutput("JMP L", "MOV 2, RIGHT", "L: MOV 1, RIGHT"));
+  }
+
+  @Test
+  void aRelativeJumpTakesOneCycle() {
+    assertEquals(3, cyclesUntilFirstOutput("JRO 2", "MOV 2, RIGHT", "MOV 1, RIGHT"));
+  }
+
+  @Test
+  void eachValueWrittenToAWaitingReaderTakesTwoCycles() {
+    final T21Bench.Running bench = new T21Bench().output(Direction.RIGHT).program("MOV 1, RIGHT");
+
+    assertEquals(4, bench.cyclesUntilOutputs(Direction.RIGHT, 2));
+    assertEquals(6, bench.cyclesUntilOutputs(Direction.RIGHT, 3));
   }
 
   @Test
   void readsFromAnyInLeftRightUpDownOrder() {
-    final Map<Direction, Port> ports = new EnumMap<>(Direction.class);
-    for (final Direction direction :
-        List.of(Direction.DOWN, Direction.UP, Direction.RIGHT, Direction.LEFT)) {
-      Port port = new Port();
-      port.write(direction.ordinal(), 0, () -> {});
-      ports.put(direction, port);
-    }
-    final T21 node = t21(ports, "MOV ANY, NIL");
+    final T21Bench.Running bench =
+        new T21Bench()
+            .input(Direction.DOWN, 4)
+            .input(Direction.UP, 3)
+            .input(Direction.RIGHT, 2)
+            .input(Direction.LEFT, 1)
+            .output(Direction.DOWN)
+            .program("MOV ANY, DOWN");
 
-    final List<Direction> drained = new ArrayList<>();
-    for (int cycle = 1; cycle <= 4; ++cycle) {
-      node.step(cycle);
-      ports.forEach((direction, port) -> {
-        if (port.peek().isEmpty() && !drained.contains(direction)) {
-          drained.add(direction);
-        }
-      });
-    }
-
-    assertEquals(List.of(Direction.LEFT, Direction.RIGHT, Direction.UP, Direction.DOWN), drained);
+    assertEquals(List.of(1, 2, 3, 4), bench.runUntilOutputs(Direction.DOWN, 4));
   }
 
   @Test
   void writeToAnyDoesNotDependOnPortMapOrder() {
-    final Map<Direction, Port> ports = new LinkedHashMap<>();
-    for (final Direction direction :
-        List.of(Direction.DOWN, Direction.UP, Direction.RIGHT, Direction.LEFT)) {
-      ports.put(direction, new Port());
+    final T21Bench.Running bench =
+        new T21Bench()
+            .output(Direction.DOWN)
+            .output(Direction.UP)
+            .output(Direction.RIGHT)
+            .output(Direction.LEFT)
+            .program("MOV 1, ANY");
+
+    assertEquals(List.of(1), bench.runUntilOutputs(Direction.LEFT, 1));
+    for (final Direction direction : List.of(Direction.RIGHT, Direction.UP, Direction.DOWN)) {
+      assertEquals(List.of(), bench.outputs(direction), direction.name());
     }
+  }
 
-    final T21 node = t21(ports, "MOV 1, ANY");
+  @Test
+  void aWriteToAnySetsLastToThePortTheValueWentTo() {
+    final T21Bench.Running bench =
+        new T21Bench().output(Direction.DOWN).program("MOV 1, ANY", "MOV 2, LAST");
 
-    node.step(1);
-
-    assertEquals(OptionalInt.of(1), ports.get(Direction.LEFT).peek());
+    assertEquals(List.of(1, 2), bench.runUntilOutputs(Direction.DOWN, 2));
   }
 
   @Test
   void aNodeThatOnlyJumpsIsRunningEveryCycle() {
-    final T21 node = t21(Map.of(), "L: JMP L");
+    final T21Bench.Running bench = new T21Bench().program("L: JMP L");
 
     for (int cycle = 0; cycle < 5; ++cycle) {
-      assertEquals(NodeState.RUN, node.step(cycle), "cycle " + cycle);
+      assertEquals(NodeState.RUN, bench.cycle(), "cycle " + cycle);
     }
   }
 
   @Test
   void readingAnEmptyPortIsInReadStateUntilAValueArrives() {
-    final Port left = new Port();
-    final T21 node = t21(Map.of(Direction.LEFT, left), "MOV LEFT, ACC", "JRO LEFT");
+    final T21Bench.Running bench =
+        new T21Bench().input(Direction.LEFT, 1).program("MOV LEFT, ACC", "JRO LEFT");
 
-    assertEquals(NodeState.READ, node.step(0));
-    left.write(1, 0, () -> {});
-    assertEquals(NodeState.RUN, node.step(1));
-    assertEquals(NodeState.READ, node.step(2));
+    assertEquals(NodeState.READ, bench.cycle(), "the input's value is not readable yet");
+    assertEquals(NodeState.RUN, bench.cycle());
+    assertEquals(NodeState.READ, bench.cycle(), "the input is exhausted");
   }
 
   @Test
   void aNodeWithoutInstructionsIsIdle() {
-    final T21 node = t21(Map.of(), "# only a comment");
-
-    assertEquals(NodeState.IDLE, node.step(0));
+    assertEquals(NodeState.IDLE, new T21Bench().program("# only a comment").cycle());
   }
 
   @Test
-  void eachStepRunsOneInstructionStartingAtTheFirstCycle() {
-    final Port right = new Port();
-    final T21 node = t21(Map.of(Direction.RIGHT, right), "MOV 4, ACC", "MOV ACC, RIGHT");
+  void eachCycleRunsOneInstructionStartingAtTheFirstCycle() {
+    final T21Bench.Running bench =
+        new T21Bench().output(Direction.RIGHT).program("MOV 4, ACC", "MOV ACC, RIGHT");
 
-    assertEquals(NodeState.RUN, node.step(0));
-    assertEquals(NodeState.WRITE, node.step(1));
-    assertEquals(OptionalInt.of(4), right.peek());
+    assertEquals(NodeState.RUN, bench.cycle(), "MOV 4, ACC");
+    assertEquals(NodeState.WRITE, bench.cycle(), "MOV ACC, RIGHT offers the value");
+    assertEquals(NodeState.WRITE, bench.cycle(), "the output takes it");
+    assertEquals(List.of(4), bench.outputs(Direction.RIGHT));
   }
 
   @Test
   void aMoveIntoARegisterRunsButAMoveIntoAPortWaitsInWriteState() {
-    final Port right = new Port();
-    final T21 node =
-        t21(Map.of(Direction.RIGHT, right), "MOV 1, ACC", "MOV 2, NIL", "MOV 3, RIGHT");
+    final T21Bench.Running bench =
+        new T21Bench()
+            .connected(Direction.RIGHT)
+            .program("MOV 1, ACC", "MOV 2, NIL", "MOV 3, RIGHT");
 
-    assertEquals(NodeState.RUN, node.step(0));
-    assertEquals(NodeState.RUN, node.step(1));
-    assertEquals(NodeState.WRITE, node.step(2));
+    assertEquals(NodeState.RUN, bench.cycle());
+    assertEquals(NodeState.RUN, bench.cycle());
+    assertEquals(NodeState.WRITE, bench.cycle());
   }
 
   @Test
   void aMoveIntoAnyWaitsInWriteStateOnceItPlacesTheValue() {
-    final Port down = new Port();
-    final T21 node = t21(Map.of(Direction.DOWN, down), "MOV 1, ANY", "NOP");
+    final T21Bench.Running bench =
+        new T21Bench().output(Direction.DOWN).program("MOV 1, ANY", "NOP");
 
-    assertEquals(NodeState.WRITE, node.step(0));
-    assertEquals(OptionalInt.of(1), down.peek());
-    assertEquals(NodeState.WRITE, node.step(1));
+    assertEquals(NodeState.WRITE, bench.cycle(), "the value is offered");
+    assertEquals(NodeState.WRITE, bench.cycle(), "the output takes the value");
+    assertEquals(List.of(1), bench.outputs(Direction.DOWN));
   }
 
   @Test
-  void aWriteIsInWriteStateFromPlacingTheValueUntilItIsPickedUp() {
-    final Port right = new Port();
-    final T21 node = t21(Map.of(Direction.RIGHT, right), "MOV 1, RIGHT", "NOP");
+  void aWriterIsReleasedInTheCycleAfterItsValueIsTaken() {
+    final T21Bench.Running bench =
+        new T21Bench().output(Direction.RIGHT).program("MOV 1, RIGHT", "NOP");
 
-    assertEquals(NodeState.WRITE, node.step(1));
-    assertEquals(NodeState.WRITE, node.step(2));
-    right.read(Integer.MAX_VALUE);
-    assertEquals(NodeState.RUN, node.step(3));
+    assertEquals(NodeState.WRITE, bench.cycle(), "the value is offered");
+    assertEquals(NodeState.WRITE, bench.cycle(), "the output takes the value");
+    assertEquals(List.of(1), bench.outputs(Direction.RIGHT));
+    assertEquals(NodeState.RUN, bench.cycle(), "released: runs the NOP");
   }
 
   @Test
-  public void doesNotReadValueWhenWriteIsBlocked() {
-    final Port up = new Port();
-    final Port down = new Port();
+  void aMoveBetweenPortsReleasesTheUpstreamWriterBeforeItsOwnWriteIsTaken() {
+    final T21Bench.Running bench =
+        new T21Bench().input(Direction.UP, 5, 6).output(Direction.DOWN).program("MOV UP, DOWN");
 
-    final Map<Direction, Port> ports = Map.of(Direction.UP, up, Direction.DOWN, down);
-    up.write(5, 0, () -> {});
-    down.write(10, 0, () -> {});
+    assertEquals(5, bench.cyclesUntilOutputs(Direction.DOWN, 2));
+    assertEquals(List.of(5, 6), bench.outputs(Direction.DOWN));
+  }
 
-    final T21 node = t21(ports, "MOV UP, DOWN");
-    node.step(1);
+  private static int cyclesUntilFirstOutput(final String... source) {
+    return new T21Bench()
+        .output(Direction.RIGHT)
+        .program(source)
+        .cyclesUntilOutputs(Direction.RIGHT, 1);
+  }
 
-    assertTrue(up.peek().isPresent());
-    assertEquals(5, up.peek().getAsInt());
-    assertTrue(down.peek().isPresent());
-    assertEquals(10, down.peek().getAsInt());
-
-    down.read(1);
-    node.step(2);
-
-    assertTrue(up.peek().isEmpty());
-    assertTrue(down.peek().isPresent());
-    assertEquals(5, down.peek().getAsInt());
+  private static List<Integer> rightOutputs(final List<String> source, final int count) {
+    return new T21Bench()
+        .output(Direction.RIGHT)
+        .program(source.toArray(String[]::new))
+        .runUntilOutputs(Direction.RIGHT, count);
   }
 }

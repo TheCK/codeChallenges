@@ -1,67 +1,78 @@
 package org.ck.tis100.core;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.function.IntUnaryOperator;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.function.IntFunction;
 import org.ck.tis100.core.Instruction.*;
 import org.ck.tis100.core.Operand.Destination;
 import org.ck.tis100.core.Operand.Literal;
 import org.ck.tis100.core.Operand.Special;
 
-public class T21 extends Node {
+final class T21 implements Node {
 
   private static final List<Direction> ANY_ORDER =
       List.of(Direction.LEFT, Direction.RIGHT, Direction.UP, Direction.DOWN);
 
   private final Program program;
-  private final Map<Direction, Port> ports;
+  private final Set<Direction> neighbours;
+  private final Map<Direction, Port> inbound;
+  private final Map<Direction, Port> outbound;
   private int acc = 0;
   private int bak = 0;
   private Direction lastPort = null;
   private int ip = 0;
-  private boolean waitingForRead;
 
-  public T21(final Program program, final Map<Direction, Port> ports) {
+  private Port written;
+
+  T21(
+      final Program program,
+      final Map<Direction, Port> inbound,
+      final Map<Direction, Port> outbound) {
     this.program = program;
-    this.ports = ports;
+    this.neighbours = Set.copyOf(outbound.keySet());
+    this.inbound = withDeadEnds(inbound);
+    this.outbound = withDeadEnds(outbound);
+  }
+
+  private static Map<Direction, Port> withDeadEnds(final Map<Direction, Port> ports) {
+    final Map<Direction, Port> all = new EnumMap<>(Direction.class);
+    all.putAll(ports);
+    for (final Direction direction : Direction.values()) {
+      all.putIfAbsent(direction, new Port());
+    }
+    return all;
   }
 
   @Override
-  public NodeState step(final int cycle) {
+  public NodeState step() {
     if (program.instructions().isEmpty()) {
       return NodeState.IDLE;
     }
 
-    if (waitingForRead) {
+    if (written != null && written.busy()) {
       return NodeState.WRITE;
     }
 
-    return execute(cycle);
+    return execute();
   }
 
-  private NodeState execute(final int cycle) {
+  private NodeState execute() {
     return switch (program.instructions().get(ip)) {
-      case Mov(Operand src, Destination dst) -> move(src, dst, value -> value, cycle);
-      case Add(Operand src) -> move(src, Special.ACC, value -> acc + value, cycle);
-      case Sub(Operand src) -> move(src, Special.ACC, value -> acc - value, cycle);
-      case Neg() -> {
-        setAcc(-acc);
-        advance();
-        yield NodeState.RUN;
-      }
-      case Swp() -> {
-        final int tmp = bak;
-        bak = acc;
-        setAcc(tmp);
-        advance();
-        yield NodeState.RUN;
-      }
-      case Sav() -> {
-        bak = acc;
-        advance();
-        yield NodeState.RUN;
-      }
+      case Mov(Operand src, Destination dst) -> withValue(src, value -> move(value, dst));
+      case Add(Operand src) -> withValue(src, value -> finish(() -> setAcc(acc + value)));
+      case Sub(Operand src) -> withValue(src, value -> finish(() -> setAcc(acc - value)));
+      case Neg() -> finish(() -> setAcc(-acc));
+      case Swp() ->
+          finish(
+              () -> {
+                final int tmp = bak;
+                bak = acc;
+                setAcc(tmp);
+              });
+      case Sav() -> finish(() -> bak = acc);
       case Jmp(JumpKind kind, int target) -> {
         if (kind.isTakenWith(acc)) {
           ip = target;
@@ -70,18 +81,24 @@ public class T21 extends Node {
         }
         yield NodeState.RUN;
       }
-      case Jro(Operand src) -> jumpRelative(src, cycle);
+      case Jro(Operand src) ->
+          withValue(
+              src,
+              offset -> {
+                ip = Math.clamp(ip + offset, 0, program.instructions().size() - 1);
+                return NodeState.RUN;
+              });
     };
   }
 
-  private NodeState jumpRelative(final Operand src, final int cycle) {
-    final Optional<Readable> read = readValue(src, cycle);
-    if (read.isEmpty()) {
-      return NodeState.READ;
-    }
+  private NodeState withValue(final Operand src, final IntFunction<NodeState> then) {
+    final OptionalInt value = readValue(src);
+    return value.isPresent() ? then.apply(value.getAsInt()) : NodeState.READ;
+  }
 
-    read.get().confirmRead().run();
-    ip = Math.clamp(ip + read.get().value(), 0, program.instructions().size() - 1);
+  private NodeState finish(final Runnable effect) {
+    effect.run();
+    advance();
     return NodeState.RUN;
   }
 
@@ -89,97 +106,56 @@ public class T21 extends Node {
     ip = (ip + 1) % program.instructions().size();
   }
 
-  private NodeState move(
-      final Operand src, final Destination dst, final IntUnaryOperator transform, final int cycle) {
-    final Optional<Readable> read = readValue(src, cycle);
-    if (read.isEmpty()) {
-      return NodeState.READ;
-    }
-
-    final Write write = writeValue(dst, transform.applyAsInt(read.get().value()), cycle);
-    if (write == Write.BLOCKED) {
-      return NodeState.WRITE;
-    }
-
-    read.get().confirmRead().run();
-    advance();
-    // A value placed in a port keeps the node in WRITE until it is picked up.
-    return write == Write.PLACED ? NodeState.WRITE : NodeState.RUN;
-  }
-
-  private enum Write {
-    STORED,
-    PLACED,
-    BLOCKED
-  }
-
-  private Write writeValue(final Destination dst, final int value, final int cycle) {
+  private NodeState move(final int value, final Destination dst) {
     return switch (dst) {
-      case Special.ACC -> {
-        setAcc(value);
-        yield Write.STORED;
-      }
-      case Special.NIL -> Write.STORED;
-      case Direction direction -> writePort(direction, value, cycle);
+      case Special.ACC -> finish(() -> setAcc(value));
+      case Special.NIL -> finish(() -> {});
+      case Direction direction -> write(value, outbound.get(direction));
+      case Special.LAST -> write(value, outbound.get(requireLastPort()));
       case Special.ANY -> {
-        // TODO: this is broken
-        for (final Direction port : ANY_ORDER) {
-          if (writePort(port, value, cycle) == Write.PLACED) {
-            lastPort = port;
-            yield Write.PLACED;
+        // The manual sends the value to whichever neighbour reads first; for now it goes to the
+        // first neighbour's port.
+        for (final Direction direction : ANY_ORDER) {
+          if (neighbours.contains(direction)) {
+            lastPort = direction;
+            yield write(value, outbound.get(direction));
           }
         }
-        yield Write.BLOCKED;
+        // Without neighbours every port is a dead end.
+        yield write(value, outbound.get(ANY_ORDER.getFirst()));
       }
-      case Special.LAST -> writePort(requireLastPort(), value, cycle);
     };
+  }
+
+  private NodeState write(final int value, final Port port) {
+    written = port;
+    written.offer(value);
+    advance();
+    return NodeState.WRITE;
   }
 
   private void setAcc(final int value) {
     acc = Word.saturate(value);
   }
 
-  private Write writePort(final Direction direction, final int value, final int cycle) {
-    final Port port = ports.get(direction);
-    if (port != null && port.write(value, cycle, this::resetWaitingForRead)) {
-      waitingForRead = true;
-      return Write.PLACED;
-    }
-
-    return Write.BLOCKED;
-  }
-
-  private void resetWaitingForRead() {
-    waitingForRead = false;
-  }
-
-  private Optional<Readable> readValue(final Operand src, final int cycle) {
+  private OptionalInt readValue(final Operand src) {
     return switch (src) {
-      case Literal(int value) -> constant(value);
-      case Special.ACC -> constant(acc);
-      case Special.NIL -> constant(0);
-      case Direction direction -> readPort(direction, cycle);
+      case Literal(int value) -> OptionalInt.of(value);
+      case Special.ACC -> OptionalInt.of(acc);
+      case Special.NIL -> OptionalInt.of(0);
+      case Direction direction -> inbound.get(direction).take();
       case Special.ANY -> {
         for (final Direction port : ANY_ORDER) {
-          final Optional<Readable> read = readPort(port, cycle);
+          final OptionalInt read = inbound.get(port).take();
           if (read.isPresent()) {
             lastPort = port;
             yield read;
           }
         }
-        yield Optional.empty();
+        yield OptionalInt.empty();
       }
-      case Special.LAST -> readPort(requireLastPort(), cycle);
+      case Special.LAST -> inbound.get(requireLastPort()).take();
     };
-  }
-
-  private Optional<Readable> readPort(final Direction direction, final int cycle) {
-    final Port port = ports.get(direction);
-    return port == null ? Optional.empty() : port.getReadable(cycle);
-  }
-
-  private static Optional<Readable> constant(final int value) {
-    return Optional.of(new Readable(value, () -> {}));
   }
 
   private Direction requireLastPort() {

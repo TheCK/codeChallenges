@@ -1,6 +1,6 @@
 package org.ck.tis100.core;
 
-public enum NodeState {
+enum NodeState {
   RUN,
   READ,
   WRITE,

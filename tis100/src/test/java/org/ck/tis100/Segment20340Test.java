@@ -4,9 +4,7 @@ import java.util.List;
 import org.ck.tis100.core.Score;
 import org.ck.tis100.test.BaseTest;
 import org.ck.tis100.test.TestSetup;
-import org.junit.jupiter.api.Disabled;
 
-@Disabled("cycle count is still broken")
 class Segment20340Test extends BaseTest {
 
   private static final List<Integer> LIST_1 =
@@ -51,7 +49,7 @@ class Segment20340Test extends BaseTest {
   private static final List<Integer> TEST_3_EXPECTED_4 =
       TEST_3_INPUT_1.stream().map(x -> x < 0 ? 1 : 0).toList();
 
-  private static final Score EXPECTED_RESULT = new Score(278 /* TODO 274 */, 6, 20);
+  private static final Score EXPECTED_RESULT = new Score(278, 6, 20);
 
   public Segment20340Test() {
     super(

@@ -68,7 +68,17 @@ class SimulatorTest {
   }
 
   @Test
-  void aNodeHasNoPortTowardsADamagedCellSoAnAnyWriteGoesToARealNeighbour() {
+  void aWriteToAnyReachesTheOutputBelow() {
+    final Puzzle puzzle = new Puzzle(List.of(List.of(T21)), List.of(0), List.of(0));
+    final Solution solution = new Solution(puzzle, Map.of(new Position(0, 0), "MOV UP, ANY"));
+
+    final RunResult result = Simulator.run(solution, List.of(VALUES), List.of(3));
+
+    assertEquals(List.of(VALUES), result.outputs());
+  }
+
+  @Test
+  void anAnyWriteNextToADamagedCellGoesToARealNeighbour() {
     final Puzzle puzzle = new Puzzle(List.of(List.of(DAMAGED, T21, T21)), List.of(), List.of(2));
     final Solution solution =
         new Solution(
@@ -77,6 +87,23 @@ class SimulatorTest {
     final RunResult result = Simulator.run(solution, List.of(), List.of(1));
 
     assertEquals(List.of(List.of(5)), result.outputs());
+  }
+
+  @Test
+  void ofTwoNeighboursReadingTheSameAnyWriteTheUpperThenTheLeftOneGetsIt() {
+    final Puzzle puzzle =
+        new Puzzle(List.of(List.of(T21, T21), List.of(T21, T21)), List.of(), List.of(0));
+    final Solution solution =
+        new Solution(
+            puzzle,
+            Map.of(
+                new Position(0, 1), "MOV DOWN, ACC\nHALT: JMP HALT",
+                new Position(1, 0), "MOV RIGHT, DOWN",
+                new Position(1, 1), "MOV 1, ANY\nMOV 2, ANY"));
+
+    final RunResult result = Simulator.run(solution, List.of(), List.of(1));
+
+    assertEquals(List.of(List.of(2)), result.outputs());
   }
 
   @Test
@@ -163,8 +190,9 @@ class SimulatorTest {
 
     final RunResult result = Simulator.run(solution, List.of(), List.of(1));
 
+    // Cycle 1 offers the value like any write; cycle 2 is the first in which nothing happens.
     assertEquals(
-        new RunResult.Failed(RunResult.Failed.Reason.DEADLOCK, 1, List.of(List.of())), result);
+        new RunResult.Failed(RunResult.Failed.Reason.DEADLOCK, 2, List.of(List.of())), result);
   }
 
   @Test

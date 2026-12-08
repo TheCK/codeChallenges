@@ -19,12 +19,7 @@ import org.ck.tis100.core.Segment;
 public class Segment10981 extends Segment {
   private static final Map<Position, String> FEWEST_CYCLES =
       Map.ofEntries(
-          entry(
-              new Position(0, 1),
-              """
-              MOV UP, DOWN
-              MOV UP, RIGHT
-              """), /* "MOV UP, ANY" */ // TODO write to any is broken: should be "MOV UP, ANY"
+          entry(new Position(0, 1), "MOV UP, ANY"),
           entry(
               new Position(0, 2),
               """
@@ -65,10 +60,7 @@ public class Segment10981 extends Segment {
                 List.of(DAMAGED, T21, T21, T21)),
             List.of(1),
             List.of(2)),
-        goal ->
-            switch (goal) {
-              case CYCLES -> FEWEST_CYCLES;
-              case NODES, LINES -> FEWEST_NODES_AND_LINES;
-            });
+        FEWEST_CYCLES,
+        FEWEST_NODES_AND_LINES);
   }
 }

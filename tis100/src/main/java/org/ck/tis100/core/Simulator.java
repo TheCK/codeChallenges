@@ -1,14 +1,11 @@
 package org.ck.tis100.core;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
-import java.util.function.Function;
 
 public final class Simulator {
   public static final int DEFAULT_CYCLE_LIMIT = 100_000;
@@ -67,32 +64,31 @@ public final class Simulator {
     final Wiring wiring = new Wiring(puzzle);
     final List<Node> nodes = new ArrayList<>();
 
-    final List<Port> inputPorts = wiring.inputPorts(puzzle.inputs());
+    final List<Position> inputPositions = puzzle.inputs();
     for (int i = 0; i < inputs.size(); ++i) {
-      nodes.add(new InputFeed(inputs.get(i), inputPorts.get(i)));
+      nodes.add(new InputFeed(inputs.get(i), wiring.slot(inputPositions.get(i)), Direction.DOWN));
     }
 
-    for (int column = 0; column < puzzle.columns(); ++column) {
-      for (int row = 0; row < puzzle.rows(); ++row) {
-        final Position position = new Position(row, column);
-        switch (puzzle.cell(position)) {
-          case T21 ->
-              nodes.add(
-                  new T21(
-                      solution.program(position),
-                      wiring.inbound(position),
-                      wiring.outbound(position)));
-          case T30 ->
-              throw new UnsupportedOperationException(
-                  "T30 stack memory nodes are not supported yet");
-          case DAMAGED -> {}
-        }
-      }
+    for (final Position position : puzzle.nodes()) {
+      nodes.add(
+          switch (puzzle.cell(position)) {
+            case T21 ->
+                new T21(
+                    solution.program(position), wiring.slot(position), wiring.neighbours(position));
+            case T30 ->
+                throw new UnsupportedOperationException(
+                    "T30 stack memory nodes are not supported yet");
+            case DAMAGED -> throw new AssertionError("nodes() skips damaged cells");
+          });
     }
 
-    outputs = wiring.outputPorts(puzzle.outputs()).stream().map(OutputSink::new).toList();
+    outputs =
+        puzzle.outputs().stream()
+            .map(
+                output -> new OutputSink(wiring.slot(output.neighbour(Direction.UP)), Direction.UP))
+            .toList();
     nodes.addAll(outputs);
-    clock = new Clock(nodes, wiring.ports());
+    clock = new Clock(nodes);
   }
 
   private RunResult runUntil(final List<Integer> expectedOutputCounts, final int cycleLimit) {
@@ -122,57 +118,26 @@ public final class Simulator {
   }
 
   private static final class Wiring {
-    private record Link(Position from, Position to) {}
-
-    private final Map<Link, Port> links = new HashMap<>();
+    private final Map<Position, Slot> slots = new HashMap<>();
 
     Wiring(final Puzzle puzzle) {
-      final Set<Position> endpoints = puzzle.endpoints();
-      for (final Position from : endpoints) {
-        for (final Direction direction : Direction.values()) {
-          final Position to = from.neighbour(direction);
-          if (endpoints.contains(to)) {
-            links.put(new Link(from, to), new Port());
-          }
-        }
-      }
+      puzzle.inputs().forEach(input -> slots.put(input, new Slot()));
+      puzzle.nodes().forEach(node -> slots.put(node, new Slot()));
     }
 
-    Collection<Port> ports() {
-      return links.values();
+    Slot slot(final Position position) {
+      return Objects.requireNonNull(slots.get(position), () -> "nothing writes at " + position);
     }
 
-    Map<Direction, Port> inbound(final Position position) {
-      return byDirection(position, neighbour -> new Link(neighbour, position));
-    }
-
-    Map<Direction, Port> outbound(final Position position) {
-      return byDirection(position, neighbour -> new Link(position, neighbour));
-    }
-
-    List<Port> inputPorts(final List<Position> inputs) {
-      return inputs.stream().map(input -> link(input, input.neighbour(Direction.DOWN))).toList();
-    }
-
-    List<Port> outputPorts(final List<Position> outputs) {
-      return outputs.stream().map(output -> link(output.neighbour(Direction.UP), output)).toList();
-    }
-
-    private Map<Direction, Port> byDirection(
-        final Position position, final Function<Position, Link> linkTo) {
-      final Map<Direction, Port> ports = new EnumMap<>(Direction.class);
+    Map<Direction, Slot> neighbours(final Position position) {
+      final Map<Direction, Slot> neighbours = new EnumMap<>(Direction.class);
       for (final Direction direction : Direction.values()) {
-        final Port port = links.get(linkTo.apply(position.neighbour(direction)));
-        if (port != null) {
-          ports.put(direction, port);
+        final Slot slot = slots.get(position.neighbour(direction));
+        if (slot != null) {
+          neighbours.put(direction, slot);
         }
       }
-      return ports;
-    }
-
-    private Port link(final Position from, final Position to) {
-      return Objects.requireNonNull(
-          links.get(new Link(from, to)), () -> "no link from " + from + " to " + to);
+      return neighbours;
     }
   }
 }

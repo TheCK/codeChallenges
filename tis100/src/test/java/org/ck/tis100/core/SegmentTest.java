@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class SegmentTest {
@@ -19,12 +18,8 @@ class SegmentTest {
     TwoSolutions() {
       super(
           PUZZLE,
-          goal ->
-              switch (goal) {
-                case CYCLES ->
-                    Map.of(new Position(0, 0), "MOV UP, DOWN", new Position(1, 0), "MOV UP, DOWN");
-                case NODES, LINES -> Map.of(new Position(0, 0), "MOV UP, ACC\nMOV ACC, DOWN");
-              });
+          Map.of(new Position(0, 0), "MOV UP, DOWN", new Position(1, 0), "MOV UP, DOWN"),
+          Map.of(new Position(0, 0), "MOV UP, ACC\nMOV ACC, DOWN"));
     }
   }
 
@@ -35,14 +30,13 @@ class SegmentTest {
   }
 
   @Test
-  void aSegmentGivenOneSetOfSourcesUsesItForEveryGoal() {
+  void aSegmentGivenOneSetOfSourcesHasOneSolutionForBothRecords() {
     final Segment segment =
         new OneSolution(Map.of(new Position(0, 0), "MOV UP, ACC\nMOV ACC, DOWN"));
 
-    for (final Goal goal : Goal.values()) {
-      final Solution solution = segment.solutionFor(goal);
-      assertEquals(1, solution.nodes(), goal.name());
-      assertEquals(2, solution.loc(), goal.name());
+    for (final Solution solution : List.of(segment.fewestCycles(), segment.fewestNodesAndLines())) {
+      assertEquals(1, solution.nodes());
+      assertEquals(2, solution.loc());
     }
   }
 
@@ -57,21 +51,10 @@ class SegmentTest {
   }
 
   @Test
-  void goalsSharingTheirSourcesShareOneSolution() {
+  void eachRecordGetsTheSolutionWrittenForIt() {
     final Segment segment = new TwoSolutions();
 
-    final Map<Set<Goal>, Solution> solutions = segment.solutions();
-
-    assertEquals(Set.of(Set.of(Goal.CYCLES), Set.of(Goal.NODES, Goal.LINES)), solutions.keySet());
-    assertEquals(2, solutions.get(Set.of(Goal.CYCLES)).nodes());
-    assertEquals(1, solutions.get(Set.of(Goal.NODES, Goal.LINES)).nodes());
-  }
-
-  @Test
-  void eachGoalGetsTheSolutionWrittenForIt() {
-    final Segment segment = new TwoSolutions();
-
-    assertEquals(2, segment.solutionFor(Goal.CYCLES).nodes());
-    assertEquals(1, segment.solutionFor(Goal.NODES).nodes());
+    assertEquals(2, segment.fewestCycles().nodes());
+    assertEquals(1, segment.fewestNodesAndLines().nodes());
   }
 }

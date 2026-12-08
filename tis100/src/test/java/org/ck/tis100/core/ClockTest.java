@@ -15,7 +15,7 @@ class ClockTest {
 
   @Test
   void countsEveryTick() {
-    final Clock clock = new Clock(List.of(t21(Map.of(), Map.of(), "L: JMP L")), List.of());
+    final Clock clock = new Clock(List.of(t21(new Slot(), Map.of(), "L: JMP L")));
 
     clock.tick();
     clock.tick();
@@ -26,9 +26,8 @@ class ClockTest {
 
   @Test
   void aTickReportsProgressWhileANodeRunsOrAValueMoves() {
-    final Port out = new Port();
-    final Clock clock =
-        new Clock(List.of(t21(Map.of(), Map.of(Direction.DOWN, out), "MOV 1, DOWN")), List.of(out));
+    final Slot out = new Slot();
+    final Clock clock = new Clock(List.of(t21(out, Map.of(), "MOV 1, DOWN")));
 
     assertTrue(clock.tick(), "the node offers its value and the commit makes it readable");
     assertFalse(clock.tick(), "nobody reads the value: nothing runs and nothing moves");
@@ -37,20 +36,19 @@ class ClockTest {
 
   @Test
   void aChainOfNodesDeliversInTheSameTickWhicheverOrderItIsVisitedIn() {
-    // input -> MOV UP, DOWN -> MOV UP, DOWN -> output, as in SimulatorTest: 8 cycles for 3 values.
     for (final UnaryOperator<List<Node>> order : orders()) {
-      final Port in = new Port();
-      final Port middle = new Port();
-      final Port out = new Port();
-      final OutputSink sink = new OutputSink(out);
+      final Slot in = new Slot();
+      final Slot upper = new Slot();
+      final Slot lower = new Slot();
+      final OutputSink sink = new OutputSink(lower, Direction.UP);
       final List<Node> nodes =
           List.of(
-              new InputFeed(List.of(1, 2, 3), in),
-              t21(Map.of(Direction.UP, in), Map.of(Direction.DOWN, middle), "MOV UP, DOWN"),
-              t21(Map.of(Direction.UP, middle), Map.of(Direction.DOWN, out), "MOV UP, DOWN"),
+              new InputFeed(List.of(1, 2, 3), in, Direction.DOWN),
+              t21(upper, Map.of(Direction.UP, in, Direction.DOWN, lower), "MOV UP, DOWN"),
+              t21(lower, Map.of(Direction.UP, upper), "MOV UP, DOWN"),
               sink);
 
-      assertEquals(8, ticksUntil(new Clock(order.apply(nodes), List.of(in, middle, out)), sink, 3));
+      assertEquals(8, ticksUntil(new Clock(order.apply(nodes)), sink, 3));
       assertEquals(List.of(1, 2, 3), sink.values());
     }
   }
@@ -59,26 +57,16 @@ class ClockTest {
   void neighboursTradingValuesBothWaysDoNotDependOnVisitOrder() {
     final List<Integer> ticks = new ArrayList<>();
     for (final UnaryOperator<List<Node>> order : orders()) {
-      final Port toRight = new Port();
-      final Port toLeft = new Port();
-      final Port out = new Port();
-      final OutputSink sink = new OutputSink(out);
+      final Slot left = new Slot();
+      final Slot right = new Slot();
+      final OutputSink sink = new OutputSink(left, Direction.UP);
       final List<Node> nodes =
           List.of(
-              t21(
-                  Map.of(Direction.RIGHT, toLeft),
-                  Map.of(Direction.RIGHT, toRight, Direction.DOWN, out),
-                  "MOV 1, RIGHT",
-                  "MOV RIGHT, DOWN"),
-              t21(
-                  Map.of(Direction.LEFT, toRight),
-                  Map.of(Direction.LEFT, toLeft),
-                  "MOV LEFT, ACC",
-                  "ADD 1",
-                  "MOV ACC, LEFT"),
+              t21(left, Map.of(Direction.RIGHT, right), "MOV 1, RIGHT", "MOV RIGHT, DOWN"),
+              t21(right, Map.of(Direction.LEFT, left), "MOV LEFT, ACC", "ADD 1", "MOV ACC, LEFT"),
               sink);
 
-      ticks.add(ticksUntil(new Clock(order.apply(nodes), List.of(toRight, toLeft, out)), sink, 3));
+      ticks.add(ticksUntil(new Clock(order.apply(nodes)), sink, 3));
       assertEquals(List.of(2, 2, 2), sink.values());
     }
 
@@ -90,10 +78,8 @@ class ClockTest {
   }
 
   private static T21 t21(
-      final Map<Direction, Port> inbound,
-      final Map<Direction, Port> outbound,
-      final String... source) {
-    return new T21(ProgramParser.parse(List.of(source)), inbound, outbound);
+      final Slot outgoing, final Map<Direction, Slot> neighbours, final String... source) {
+    return new T21(ProgramParser.parse(List.of(source)), outgoing, neighbours);
   }
 
   private static int ticksUntil(final Clock clock, final OutputSink sink, final int count) {

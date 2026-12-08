@@ -1,9 +1,6 @@
 package org.ck.tis100;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import org.ck.tis100.core.Goal;
 import org.ck.tis100.core.Score;
 import org.ck.tis100.test.BaseTest;
 import org.ck.tis100.test.TestSetup;
@@ -31,15 +28,13 @@ class Segment10981Test extends BaseTest {
   private static final List<Integer> TEST_3_EXPECTED_3 =
       TEST_3_INPUT_2.stream().map(x -> 2 * x).toList();
 
-  private static final Score FEWEST_CYCLES = new Score(84, 6, 11 /* 10 TODO fix write to any */);
+  private static final Score FEWEST_CYCLES = new Score(84, 6, 10);
   private static final Score FEWEST_NODES_AND_LINES = new Score(160, 4, 6);
 
   public Segment10981Test() {
     super(
         new Segment10981(),
-        Map.of(
-            Set.of(Goal.CYCLES), FEWEST_CYCLES,
-            Set.of(Goal.NODES, Goal.LINES), FEWEST_NODES_AND_LINES),
+        new ExpectedScores(FEWEST_CYCLES, FEWEST_NODES_AND_LINES),
         List.of(
             new TestSetup(List.of(TEST_1_INPUT_2), List.of(TEST_1_EXPECTED_3)),
             new TestSetup(List.of(TEST_2_INPUT_2), List.of(TEST_2_EXPECTED_3)),

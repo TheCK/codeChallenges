@@ -47,12 +47,13 @@ class Segment20176Test extends BaseTest {
           .boxed()
           .toList();
 
-  private static final Score EXPECTED_RESULT = new Score(201, 6 /* TODO 5 */, 12 /* TODO 10 */);
+  private static final Score FEWEST_CYCLES = new Score(201, 6, 12);
+  private static final Score FEWEST_NODES_AND_LINES = new Score(277, 5, 10);
 
   public Segment20176Test() {
     super(
         new Segment20176(),
-        forEveryGoal(EXPECTED_RESULT),
+        new ExpectedScores(FEWEST_CYCLES, FEWEST_NODES_AND_LINES),
         List.of(
             new TestSetup(
                 List.of(TEST_1_INPUT_2, TEST_1_INPUT_3),

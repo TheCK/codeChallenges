@@ -1,16 +1,13 @@
 package org.ck.tis100.core;
 
-import java.util.Collection;
 import java.util.List;
 
 final class Clock {
   private final List<Node> nodes;
-  private final List<Port> ports;
   private int ticks;
 
-  Clock(final List<? extends Node> nodes, final Collection<Port> ports) {
+  Clock(final List<? extends Node> nodes) {
     this.nodes = List.copyOf(nodes);
-    this.ports = List.copyOf(ports);
   }
 
   boolean tick() {
@@ -20,8 +17,8 @@ final class Clock {
     }
 
     boolean anyMoved = false;
-    for (final Port port : ports) {
-      anyMoved |= port.commit();
+    for (final Node node : nodes) {
+      anyMoved |= node.commit();
     }
 
     ++ticks;

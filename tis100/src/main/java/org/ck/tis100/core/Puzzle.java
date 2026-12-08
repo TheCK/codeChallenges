@@ -1,5 +1,6 @@
 package org.ck.tis100.core;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -70,20 +71,17 @@ public record Puzzle(
     return outputColumns.stream().map(column -> new Position(rows(), column)).toList();
   }
 
-  Set<Position> endpoints() {
-    final Set<Position> endpoints = new HashSet<>(inputs());
-    endpoints.addAll(outputs());
-
+  List<Position> nodes() {
+    final List<Position> nodes = new ArrayList<>();
     for (int row = 0; row < rows(); ++row) {
       for (int column = 0; column < columns(); ++column) {
         final Position position = new Position(row, column);
         if (cell(position).isNode()) {
-          endpoints.add(position);
+          nodes.add(position);
         }
       }
     }
-
-    return endpoints;
+    return nodes;
   }
 
   public Cell cell(final Position position) {

@@ -8,43 +8,30 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
-import java.util.stream.Stream;
 
 final class T21Bench {
   private static final int MAX_CYCLES = 10_000;
 
-  private final Map<Direction, Port> inbound = new LinkedHashMap<>();
-
-  private final Map<Direction, Port> outbound = new LinkedHashMap<>();
+  private final Slot outgoing = new Slot();
+  private final Map<Direction, Slot> neighbours = new EnumMap<>(Direction.class);
 
   private final List<Node> inputs = new ArrayList<>();
-  private final Map<Direction, OutputSink> outputs = new EnumMap<>(Direction.class);
+  private final Map<Direction, OutputSink> outputs = new LinkedHashMap<>();
 
   T21Bench input(final Direction direction, final Integer... values) {
-    inputs.add(new InputFeed(List.of(values), connect(direction).inbound));
+    final Slot slot = new Slot();
+    neighbours.put(direction, slot);
+    inputs.add(new InputFeed(List.of(values), slot, direction.opposite()));
     return this;
   }
 
   T21Bench output(final Direction direction) {
-    outputs.put(direction, new OutputSink(connect(direction).outbound));
-    return this;
-  }
-
-  T21Bench connected(final Direction direction) {
-    connect(direction);
+    outputs.put(direction, new OutputSink(outgoing, direction.opposite()));
     return this;
   }
 
   Running program(final String... source) {
-    return new Running(new T21(ProgramParser.parse(List.of(source)), inbound, outbound));
-  }
-
-  private record Link(Port inbound, Port outbound) {}
-
-  private Link connect(final Direction direction) {
-    return new Link(
-        inbound.computeIfAbsent(direction, _ -> new Port()),
-        outbound.computeIfAbsent(direction, _ -> new Port()));
+    return new Running(new T21(ProgramParser.parse(List.of(source)), outgoing, neighbours));
   }
 
   final class Running {
@@ -56,9 +43,7 @@ final class T21Bench {
       final List<Node> nodes = new ArrayList<>(inputs);
       nodes.add(node);
       nodes.addAll(outputs.values());
-      clock =
-          new Clock(
-              nodes, Stream.concat(inbound.values().stream(), outbound.values().stream()).toList());
+      clock = new Clock(nodes);
     }
 
     NodeState cycle() {
@@ -98,6 +83,11 @@ final class T21Bench {
     @Override
     public NodeState step() {
       return state = node.step();
+    }
+
+    @Override
+    public boolean commit() {
+      return node.commit();
     }
   }
 }

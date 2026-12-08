@@ -4,17 +4,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class OutputSink implements Node {
-  private final Port port;
+  private final Slot source;
+  private final Direction side;
   private final List<Integer> values = new ArrayList<>();
 
-  OutputSink(final Port port) {
-    this.port = port;
+  OutputSink(final Slot source, final Direction side) {
+    this.source = source;
+    this.side = side;
   }
 
   @Override
   public NodeState step() {
-    port.take().ifPresent(values::add);
+    source.takeFrom(side).ifPresent(values::add);
     return NodeState.READ;
+  }
+
+  @Override
+  public boolean commit() {
+    return false;
   }
 
   List<Integer> values() {

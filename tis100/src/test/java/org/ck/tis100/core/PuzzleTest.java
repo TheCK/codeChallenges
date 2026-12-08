@@ -25,6 +25,17 @@ class PuzzleTest {
   }
 
   @Test
+  void nodesAreListedRowByRowFromLeftToRightSkippingDamagedCells() {
+    final Puzzle puzzle =
+        new Puzzle(
+            List.of(List.of(T21, DAMAGED, T21), List.of(T21, T21, DAMAGED)), List.of(), List.of());
+
+    assertEquals(
+        List.of(new Position(0, 0), new Position(0, 2), new Position(1, 0), new Position(1, 1)),
+        puzzle.nodes());
+  }
+
+  @Test
   void anInputAboveADamagedCellIsRejectedNamingItsColumn() {
     final IllegalArgumentException e =
         assertThrows(

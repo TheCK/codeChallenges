@@ -222,27 +222,38 @@ class T21Test {
   }
 
   @Test
-  void writeToAnyDoesNotDependOnPortMapOrder() {
+  void aWriteToAnyGoesToTheNeighbourThatReadsItAndLastPointsThere() {
     final T21Bench.Running bench =
-        new T21Bench()
-            .output(Direction.DOWN)
-            .output(Direction.UP)
-            .output(Direction.RIGHT)
-            .output(Direction.LEFT)
-            .program("MOV 1, ANY");
+        new T21Bench().output(Direction.RIGHT).program("MOV 1, ANY", "MOV 2, LAST");
 
-    assertEquals(List.of(1), bench.runUntilOutputs(Direction.LEFT, 1));
-    for (final Direction direction : List.of(Direction.RIGHT, Direction.UP, Direction.DOWN)) {
-      assertEquals(List.of(), bench.outputs(direction), direction.name());
-    }
+    assertEquals(List.of(1, 2), bench.runUntilOutputs(Direction.RIGHT, 2));
   }
 
   @Test
-  void aWriteToAnySetsLastToThePortTheValueWentTo() {
+  void aWriteToOneDirectionLeavesLastWhereTheWriteToAnyWent() {
+    // Both outputs read every cycle; RIGHT is declared first, so it gets the write to ANY.
     final T21Bench.Running bench =
-        new T21Bench().output(Direction.DOWN).program("MOV 1, ANY", "MOV 2, LAST");
+        new T21Bench()
+            .output(Direction.RIGHT)
+            .output(Direction.DOWN)
+            .program("MOV 1, ANY", "MOV 2, DOWN", "MOV 3, LAST");
 
-    assertEquals(List.of(1, 2), bench.runUntilOutputs(Direction.DOWN, 2));
+    assertEquals(List.of(1, 3), bench.runUntilOutputs(Direction.RIGHT, 2));
+    assertEquals(List.of(2), bench.outputs(Direction.DOWN));
+  }
+
+  @Test
+  void lastBeforeAnyAnyReadOrWriteActsLikeNil() {
+    final T21Bench.Running bench =
+        new T21Bench()
+            .input(Direction.LEFT, 9)
+            .output(Direction.RIGHT)
+            .program("MOV 5, LAST", "MOV 3, ACC", "MOV LAST, ACC", "ADD 7", "MOV ACC, RIGHT");
+
+    assertEquals(NodeState.RUN, bench.cycle(), "the write to LAST is discarded, like NIL");
+    assertEquals(NodeState.RUN, bench.cycle());
+    assertEquals(NodeState.RUN, bench.cycle(), "the read from LAST gives 0 without reading LEFT");
+    assertEquals(List.of(7), bench.runUntilOutputs(Direction.RIGHT, 1));
   }
 
   @Test
@@ -283,9 +294,7 @@ class T21Test {
   @Test
   void aMoveIntoARegisterRunsButAMoveIntoAPortWaitsInWriteState() {
     final T21Bench.Running bench =
-        new T21Bench()
-            .connected(Direction.RIGHT)
-            .program("MOV 1, ACC", "MOV 2, NIL", "MOV 3, RIGHT");
+        new T21Bench().program("MOV 1, ACC", "MOV 2, NIL", "MOV 3, RIGHT");
 
     assertEquals(NodeState.RUN, bench.cycle());
     assertEquals(NodeState.RUN, bench.cycle());

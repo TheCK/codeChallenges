@@ -45,7 +45,7 @@ class Segment00150Test extends BaseTest {
   public Segment00150Test() {
     super(
         new Segment00150(),
-        forEveryGoal(EXPECTED_RESULT),
+        forBothRecords(EXPECTED_RESULT),
         List.of(
             new TestSetup(
                 List.of(TEST_1_INPUT_1, TEST_1_INPUT_4),

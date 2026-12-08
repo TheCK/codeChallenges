@@ -1,10 +1,8 @@
 package org.ck.tis100.core;
 
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
-import java.util.Set;
 import java.util.function.IntFunction;
 import org.ck.tis100.core.Instruction.*;
 import org.ck.tis100.core.Operand.Destination;
@@ -17,33 +15,18 @@ final class T21 implements Node {
       List.of(Direction.LEFT, Direction.RIGHT, Direction.UP, Direction.DOWN);
 
   private final Program program;
-  private final Set<Direction> neighbours;
-  private final Map<Direction, Port> inbound;
-  private final Map<Direction, Port> outbound;
+  private final Slot outgoing;
+  private final Map<Direction, Slot> neighbours;
   private int acc = 0;
   private int bak = 0;
-  private Direction lastPort = null;
   private int ip = 0;
 
-  private Port written;
+  private Direction lastDirection = null;
 
-  T21(
-      final Program program,
-      final Map<Direction, Port> inbound,
-      final Map<Direction, Port> outbound) {
+  T21(final Program program, final Slot outgoing, final Map<Direction, Slot> neighbours) {
     this.program = program;
-    this.neighbours = Set.copyOf(outbound.keySet());
-    this.inbound = withDeadEnds(inbound);
-    this.outbound = withDeadEnds(outbound);
-  }
-
-  private static Map<Direction, Port> withDeadEnds(final Map<Direction, Port> ports) {
-    final Map<Direction, Port> all = new EnumMap<>(Direction.class);
-    all.putAll(ports);
-    for (final Direction direction : Direction.values()) {
-      all.putIfAbsent(direction, new Port());
-    }
-    return all;
+    this.outgoing = outgoing;
+    this.neighbours = Map.copyOf(neighbours);
   }
 
   @Override
@@ -52,7 +35,7 @@ final class T21 implements Node {
       return NodeState.IDLE;
     }
 
-    if (written != null && written.busy()) {
+    if (outgoing.busy()) {
       return NodeState.WRITE;
     }
 
@@ -110,26 +93,19 @@ final class T21 implements Node {
     return switch (dst) {
       case Special.ACC -> finish(() -> setAcc(value));
       case Special.NIL -> finish(() -> {});
-      case Direction direction -> write(value, outbound.get(direction));
-      case Special.LAST -> write(value, outbound.get(requireLastPort()));
-      case Special.ANY -> {
-        // The manual sends the value to whichever neighbour reads first; for now it goes to the
-        // first neighbour's port.
-        for (final Direction direction : ANY_ORDER) {
-          if (neighbours.contains(direction)) {
-            lastPort = direction;
-            yield write(value, outbound.get(direction));
-          }
-        }
-        // Without neighbours every port is a dead end.
-        yield write(value, outbound.get(ANY_ORDER.getFirst()));
-      }
+      case Direction direction -> write(() -> outgoing.offer(value, direction));
+      // Once a write to ANY has been read, LAST points at the neighbour that read it.
+      case Special.ANY -> write(() -> outgoing.offerToAny(value, reader -> lastDirection = reader));
+      case Special.LAST -> move(value, last());
     };
   }
 
-  private NodeState write(final int value, final Port port) {
-    written = port;
-    written.offer(value);
+  private Destination last() {
+    return lastDirection == null ? Special.NIL : lastDirection;
+  }
+
+  private NodeState write(final Runnable offer) {
+    offer.run();
     advance();
     return NodeState.WRITE;
   }
@@ -143,25 +119,28 @@ final class T21 implements Node {
       case Literal(int value) -> OptionalInt.of(value);
       case Special.ACC -> OptionalInt.of(acc);
       case Special.NIL -> OptionalInt.of(0);
-      case Direction direction -> inbound.get(direction).take();
+      case Direction direction -> read(direction);
       case Special.ANY -> {
-        for (final Direction port : ANY_ORDER) {
-          final OptionalInt read = inbound.get(port).take();
+        for (final Direction direction : ANY_ORDER) {
+          final OptionalInt read = read(direction);
           if (read.isPresent()) {
-            lastPort = port;
+            lastDirection = direction;
             yield read;
           }
         }
         yield OptionalInt.empty();
       }
-      case Special.LAST -> inbound.get(requireLastPort()).take();
+      case Special.LAST -> readValue(last());
     };
   }
 
-  private Direction requireLastPort() {
-    if (lastPort == null) {
-      throw new IllegalStateException();
-    }
-    return lastPort;
+  private OptionalInt read(final Direction direction) {
+    final Slot neighbour = neighbours.get(direction);
+    return neighbour == null ? OptionalInt.empty() : neighbour.takeFrom(direction);
+  }
+
+  @Override
+  public boolean commit() {
+    return outgoing.commit();
   }
 }
